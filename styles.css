@@ -473,3 +473,11 @@ body.account-loading>:not(#account-startup):not(script){visibility:hidden!import
 #invoice-delete-dialog{width:min(480px,calc(100% - 32px));max-height:calc(100dvh - 40px);overflow:auto;border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink);background:#fff}#invoice-delete-dialog::backdrop{background:#172b4d66}#invoice-delete-dialog h2{font-size:20px}#invoice-delete-dialog p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}#invoice-delete-dialog button{min-height:44px;white-space:normal;margin:6px 4px 0 0;padding:10px;border:1px solid var(--line);border-radius:10px}#invoice-delete-dialog [data-invoice-delete-confirm]{background:#a32936;color:#fff}
 
 .invoice-date-control{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%;font-size:14px}.invoice-date-control input{min-height:44px;width:190px;max-width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit}.invoice-date-control small{font-size:12px;font-weight:400;color:var(--sub)}
+
+/* ボタン整理（書類ごとの行）と発行済み控えの表示 */
+.doc-out-wrap{display:flex;flex-direction:column;gap:8px}
+.doc-out-row{display:flex;align-items:center;gap:8px}
+.doc-out-row button{flex:1;min-height:44px}
+.doc-out-label{width:3.2em;flex:none;font-weight:800}
+.invoice-actions .fixed-badge{margin-left:8px}
+.fixed-note{font-size:13px;color:var(--sub);line-height:1.7}

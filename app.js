@@ -1326,7 +1326,7 @@ function invoiceDateValue(context = invoiceRenderContext) {
 }
 function invoiceDateControl(context = null, readOnly = false) {
   const value = invoiceDateValue(context);
-  return readOnly ? `<p>請求書の日付：${escapeHtml(value)}（変更は「訂正版を作成」から）</p>` : `<label class="invoice-date-control">請求書の日付<input type="date" data-invoice-date value="${escapeHtml(value)}" required><small>請求対象の期間は変わりません</small></label>`;
+  return readOnly ? `<p>請求書の日付：${escapeHtml(value)}（日付の変更も「訂正版を作成」から）</p>` : `<label class="invoice-date-control">請求書の日付<input type="date" data-invoice-date value="${escapeHtml(value)}" required><small>請求対象の期間は変わりません</small></label>`;
 }
 function setInvoiceDate(value) {
   if (selectedInvoiceId || !NinqData.validDate(value)) return false;
@@ -1692,7 +1692,7 @@ function renderInvoiceScreen() {
   const entries = entriesForInvoiceCompany();
   const totals = invoiceTotals(entries);
   const invoiceFontSize = fontSizeLevel(state.settings.invoiceFontSize);
-  body.innerHTML = `<div class="invoice-tool-row"><strong>現在の予定から作成</strong>${invoiceDateControl()}<button class="btn-primary" data-finalize-invoice>請求書の控えを保存</button><span class="billing-period-label">${escapeHtml(companyBillingPeriodLabel(selectedCompany))}</span><label>請求書フォント<select id="invoice-font-size-select">${fontSizeOptions(invoiceFontSize)}</select></label></div><div class="btn-row invoice-actions" style="padding:0 16px 10px"><button class="btn-primary" data-save-invoice>請求書PDF保存</button><button class="btn-gold" data-save-demen>出面表PDF保存</button><button class="btn-primary" data-print-invoice>請求書印刷</button><button class="btn-gold" data-print-demen>出面表印刷</button><button class="btn-secondary" data-export-invoice>請求CSV</button><button class="btn-secondary" data-export-demen>出面CSV</button></div>${buildInvoiceSheet(entries, totals, hidden)}${buildDemenSheet(entries, totals, hidden)}`;
+  body.innerHTML = `<div class="invoice-tool-row"><strong>現在の予定から作成</strong>${invoiceDateControl()}<button class="btn-primary" data-finalize-invoice>請求書の控えを保存</button><span class="billing-period-label">${escapeHtml(companyBillingPeriodLabel(selectedCompany))}</span><label>請求書フォント<select id="invoice-font-size-select">${fontSizeOptions(invoiceFontSize)}</select></label></div><div class="invoice-actions doc-out-wrap" style="padding:0 16px 10px"><div class="doc-out-row"><span class="doc-out-label">請求書</span><button class="btn-primary" data-save-invoice>PDF保存</button><button class="btn-secondary" data-print-invoice>印刷</button><button class="btn-secondary" data-export-invoice>CSV</button></div><div class="doc-out-row"><span class="doc-out-label">出面表</span><button class="btn-gold" data-save-demen>PDF保存</button><button class="btn-secondary" data-print-demen>印刷</button><button class="btn-secondary" data-export-demen>CSV</button></div></div>${buildInvoiceSheet(entries, totals, hidden)}${buildDemenSheet(entries, totals, hidden)}`;
 }
 function syncStatusText() {
   const pending = loadSyncPending();
