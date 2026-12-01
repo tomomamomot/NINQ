@@ -264,7 +264,23 @@ function saveState(nextState = state) {
 function saveRecovery(reason, value = state) {
   const key = scopedKey(`ninq-recovery-${Date.now()}-${crypto.randomUUID()}`);
   const raw = JSON.stringify({app:'NINQ', version:3, reason, exportedAt:new Date().toISOString(), state:value});
-  localStorage.setItem(key, raw);
+  try {
+    localStorage.setItem(key, raw);
+  } catch (firstError) {
+    // 保存容量がいっぱいのときは、この端末の古い復旧用コピーから片付けて保存し直す
+    const own = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('ninq-recovery-') && k.endsWith(`:${activeOwner}`) && k !== key) own.push(k);
+    }
+    own.sort();
+    let saved = false;
+    for (const oldKey of own) {
+      localStorage.removeItem(oldKey);
+      try { localStorage.setItem(key, raw); saved = true; break; } catch (error) {}
+    }
+    if (!saved) throw firstError;
+  }
   if (localStorage.getItem(key) !== raw) throw new Error('復旧用コピーを確保できませんでした');
   return key;
 }
