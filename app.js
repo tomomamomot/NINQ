@@ -17,10 +17,16 @@ const DEFAULT_SETTINGS = {
   invoiceNo: '', invoiceEnabled: true, taxRate: 10, stampImage: '', invoiceFontSize: '1',
   defaultDayRate: 0, defaultNightRate: 0, defaultOtRate: 0,
   companies: [], companyRates: [], deletedCompanyPresetIds: {}, expenseItems: DEFAULT_EXPENSE_ITEMS.map((label, index) => ({ id: `exp${index + 1}`, label })), dayModalItems: DEFAULT_DAY_MODAL_ITEMS,
-  companyInvoiceModes: {}, showSales: true, showSubcontract: true, uiSize: '1', fontChoice: 'system', googleClientId: '', googleCalendarId: 'primary', googleStoreMode: 'local', googleAccountEmail: '', googleSyncEnabled: false, googleConflictMode: 'newer',
+  companyInvoiceModes: {}, showSales: true, showSubcontract: true, uiSize: '1', fontChoice: 'system', googleClientId: '', googleCalendarId: 'primary', googleStoreMode: 'local', googleAccountEmail: '', googleSyncEnabled: false, googleCalendarAutoSync: false, googleExportStartMonth: '', googleExportEndMonth: '', googleConflictMode: 'newer',
   salesTotalParts: { labor: true, overtime: true, expenses: false }, settingUpdatedAt: {},
 };
 const DEFAULT_STATE = { entries: [], receipts: [], deletedEntryIds: {}, deletedReceiptIds: {}, settings: DEFAULT_SETTINGS };
+var calendarAutoSyncTimer = null;
+var calendarAutoSyncRunning = false;
+var calendarAutoSyncPending = false;
+var calendarAutoSyncSignature = null;
+var calendarAutoSyncBaselineReady = false;
+var calendarAutoSyncAuthWarned = false;
 const SETTINGS_SECTIONS = {
   profile: ['name', 'postalCode', 'address', 'tel', 'companyName'],
   bank: ['bank', 'branch', 'accountNo', 'accountName'],
@@ -28,7 +34,7 @@ const SETTINGS_SECTIONS = {
   companies: ['companies', 'companyRates', 'deletedCompanyPresetIds'],
   expenses: ['expenseItems', 'dayModalItems'],
   display: ['showSales', 'showSubcontract', 'salesTotalParts', 'uiSize', 'fontChoice'],
-  google: ['googleClientId', 'googleCalendarId', 'googleStoreMode', 'googleAccountEmail', 'googleSyncEnabled', 'googleConflictMode'],
+  google: ['googleClientId', 'googleCalendarId', 'googleStoreMode', 'googleAccountEmail', 'googleSyncEnabled', 'googleCalendarAutoSync', 'googleExportStartMonth', 'googleExportEndMonth', 'googleConflictMode'],
 };
 
 let activeOwner = 'guest';
@@ -255,7 +261,7 @@ function saveState(nextState = state) {
   try {
     localStorage.setItem(scopedKey(STORE_KEY), JSON.stringify(normalizeState(nextState)));
     storageFailure = ''; localRevision++;
-    renderSaveStatus(); return true;
+    renderSaveStatus(); scheduleCalendarAutoSync(); return true;
   } catch (error) {
     storageFailure = '未保存：端末の保存容量または保存権限を確認してください';
     renderSaveStatus(); return false;
@@ -1787,8 +1793,9 @@ function renderSyncScreen() {
   }
   const rangeStart = document.getElementById('google-export-start');
   const rangeEnd = document.getElementById('google-export-end');
-  if (rangeStart && !rangeStart.value) rangeStart.value = toYmd(new Date(cursor.getFullYear(), cursor.getMonth(), 1));
-  if (rangeEnd && !rangeEnd.value) rangeEnd.value = toYmd(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0));
+  if (rangeStart && !rangeStart.value) rangeStart.value = state.settings.googleExportStartMonth || monthString(cursor);
+  if (rangeEnd && !rangeEnd.value) rangeEnd.value = state.settings.googleExportEndMonth || addMonths(monthString(cursor), 3);
+  const calendarAuto = document.getElementById('google-calendar-auto-sync'); if (calendarAuto) calendarAuto.checked = !!state.settings.googleCalendarAutoSync;
   const rangeValues = calendarRangeValues();
   const calendarCount = document.getElementById('calendar-export-count'); if (calendarCount) calendarCount.textContent = `${calendarRangeGroups(rangeValues.start, rangeValues.end).length}件`;
   const backupStatus = document.getElementById('backup-status'); if (backupStatus) backupStatus.textContent = `${state.entries.length}予定`;
@@ -2077,6 +2084,11 @@ function saveGoogleSettings({ feedback = true, render = true, touch = true } = {
   state.settings.googleCalendarId = document.getElementById('google-calendar-id')?.value.trim() || 'primary';
   state.settings.googleStoreMode = document.getElementById('google-store-mode')?.value || 'local';
   state.settings.googleSyncEnabled = !!document.getElementById('google-auto-sync')?.checked;
+  state.settings.googleCalendarAutoSync = !!document.getElementById('google-calendar-auto-sync')?.checked;
+  const exportStartMonth = document.getElementById('google-export-start')?.value;
+  const exportEndMonth = document.getElementById('google-export-end')?.value;
+  if (exportStartMonth) state.settings.googleExportStartMonth = exportStartMonth;
+  if (exportEndMonth) state.settings.googleExportEndMonth = exportEndMonth;
   state.settings.googleConflictMode = document.getElementById('google-conflict-mode')?.value || 'newer';
   if (touch) markSettingsSections('google');
   saveState();
@@ -2816,22 +2828,36 @@ function buildIcs(entries) {
   lines.push('END:VCALENDAR', '');
   return lines.join('\r\n');
 }
+function monthString(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`; }
+function addMonths(ym, delta) { const [y, m] = String(ym).split('-').map(Number); return monthString(new Date(y, (m - 1) + delta, 1)); }
+function monthLabel(ym) { const [y, m] = String(ym).split('-').map(Number); return `${y}年${m}月`; }
+function calendarExportMonths() {
+  const startMonth = document.getElementById('google-export-start')?.value || state.settings.googleExportStartMonth || monthString(cursor);
+  const endMonth = document.getElementById('google-export-end')?.value || state.settings.googleExportEndMonth || addMonths(monthString(cursor), 3);
+  return { startMonth, endMonth };
+}
 function calendarRangeValues() {
-  const monthStart = toYmd(new Date(cursor.getFullYear(), cursor.getMonth(), 1));
-  const monthEnd = toYmd(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0));
+  const { startMonth, endMonth } = calendarExportMonths();
+  const [sy, sm] = String(startMonth).split('-').map(Number);
+  const [ey, em] = String(endMonth).split('-').map(Number);
   return {
-    start: document.getElementById('google-export-start')?.value || monthStart,
-    end: document.getElementById('google-export-end')?.value || monthEnd,
+    start: toYmd(new Date(sy, sm - 1, 1)),
+    end: toYmd(new Date(ey, em, 0)),
+    startMonth,
+    endMonth,
   };
 }
-async function exportRangeCalendarIcs() {
-  const { start, end } = calendarRangeValues();
-  if (!start || !end) { setSyncLog('開始日と終了日を選んでください'); return; }
-  if (end < start) { setSyncLog('終了日は開始日以降にしてください'); return; }
+async function exportRangeCalendarIcs(options = {}) {
+  const auto = options.auto === true;
+  const { start, end, startMonth, endMonth } = calendarRangeValues();
+  if (!start || !end) { if (!auto) setSyncLog('開始月と終了月を選んでください'); return false; }
+  if (end < start) { if (!auto) setSyncLog('終了月は開始月以降にしてください'); return false; }
   const groups = calendarRangeGroups(start, end);
   try {
-    saveGoogleSettings({ feedback: false, render: false, touch: false });
-    await getCalendarToken('select_account');
+    if (!auto) {
+      saveGoogleSettings({ feedback: false, render: false, touch: false });
+      await getCalendarToken('select_account');
+    }
     const calendarId = state.settings.googleCalendarId || 'primary';
     setSyncLog('Googleカレンダー上のNINQ予定を確認中です...');
     const googleEvents = await listNinqGoogleCalendarEvents(calendarId, start, end);
@@ -2847,7 +2873,7 @@ async function exportRangeCalendarIcs() {
       }
     }
     if (staleEvents.length) {
-      const shouldDelete = confirm(`NINQで削除・変更されたGoogleカレンダー予定が${staleEvents.length}件あります。Googleカレンダーからも削除しますか？\n\nGoogle側で手入力した予定は削除されません。`);
+      const shouldDelete = !auto && confirm(`NINQで削除・変更されたGoogleカレンダー予定が${staleEvents.length}件あります。Googleカレンダーからも削除しますか？\n\nGoogle側で手入力した予定は削除されません。`);
       if (shouldDelete) {
         setSyncLog(`${staleEvents.length}件の不要なNINQ予定をGoogleカレンダーから削除中です...`);
         for (const event of staleEvents) {
@@ -2867,10 +2893,57 @@ async function exportRangeCalendarIcs() {
     const keptText = result.kept ? ` / 削除せず残した予定${result.kept}件` : '';
     const cleanedText = result.cleaned ? ` / 重複整理${result.cleaned}件` : '';
     const removedText = result.deleted > result.cleaned ? ` / 削除${result.deleted - result.cleaned}件` : '';
-    setSyncLog(`${start}〜${end}をGoogleカレンダーへ反映しました。新規${result.created}件 / 更新${result.updated}件${cleanedText}${removedText}${keptText}`);
+    setSyncLog(`${auto ? 'カレンダー自動同期：' : ''}${monthLabel(startMonth)}〜${monthLabel(endMonth)}をGoogleカレンダーへ反映しました。新規${result.created}件 / 更新${result.updated}件${cleanedText}${removedText}${keptText}`);
     renderSyncScreen();
+    return true;
   } catch (error) {
+    if (auto) throw error;
     setSyncLog(error.message || 'Googleカレンダー登録に失敗しました');
+    return false;
+  }
+}
+function calendarAutoSyncGroupsSignature() {
+  const { start, end, startMonth, endMonth } = calendarRangeValues();
+  const groups = calendarRangeGroups(start, end);
+  return JSON.stringify([startMonth, endMonth, groups.map((group) => [group.start, group.end, group.entries.map((entry) => `${entry.id}:${entry.updatedAt || ''}`)])]);
+}
+function scheduleCalendarAutoSync() {
+  if (!state.settings.googleCalendarAutoSync) return;
+  if (!calendarAutoSyncBaselineReady) {
+    try { calendarAutoSyncSignature = calendarAutoSyncGroupsSignature(); } catch (error) { /* 範囲が読めない間は基準だけ立てる */ }
+    calendarAutoSyncBaselineReady = true;
+    return;
+  }
+  window.clearTimeout(calendarAutoSyncTimer);
+  calendarAutoSyncTimer = window.setTimeout(() => { runCalendarAutoSync(); }, 4000);
+}
+async function runCalendarAutoSync(options = {}) {
+  if (!state.settings.googleCalendarAutoSync) return;
+  if (calendarAutoSyncRunning) { calendarAutoSyncPending = true; return; }
+  let signature = null;
+  try { signature = calendarAutoSyncGroupsSignature(); } catch (error) { return; }
+  if (!options.force && signature === calendarAutoSyncSignature) return;
+  if (!googleAccessToken(GOOGLE_CALENDAR_SCOPE)) {
+    try { await getCalendarToken(''); } catch (error) {
+      if (!calendarAutoSyncAuthWarned) {
+        calendarAutoSyncAuthWarned = true;
+        setSyncLog('カレンダー自動同期：Googleへの再接続が必要です。「選択期間をGoogle登録」を一度押してください');
+      }
+      return;
+    }
+  }
+  calendarAutoSyncRunning = true;
+  try {
+    const ok = await exportRangeCalendarIcs({ auto: true });
+    if (ok) {
+      try { calendarAutoSyncSignature = calendarAutoSyncGroupsSignature(); } catch (error) { calendarAutoSyncSignature = null; }
+      calendarAutoSyncAuthWarned = false;
+    }
+  } catch (error) {
+    // 失敗しても画面は止めない。次に予定が変わった時に再試行する
+  } finally {
+    calendarAutoSyncRunning = false;
+    if (calendarAutoSyncPending) { calendarAutoSyncPending = false; scheduleCalendarAutoSync(); }
   }
 }
 function openSelectedDayGoogleCalendar() {
@@ -3257,6 +3330,17 @@ function bindEvents() {
     if (state.settings.googleSyncEnabled) { syncFirebaseCloud({ auto: true, reason: 'startup' }); scheduleFirebasePollSoon(2500); }
     else renderSyncScreen();
   });
+  document.getElementById('google-calendar-auto-sync')?.addEventListener('change', () => {
+    saveGoogleSettings({ feedback: false, render: false });
+    if (state.settings.googleCalendarAutoSync) {
+      calendarAutoSyncBaselineReady = true;
+      setSyncLog('カレンダー自動同期をONにしました。予定の変更を自動でGoogleカレンダーへ反映します');
+      runCalendarAutoSync({ force: true });
+    } else {
+      setSyncLog('カレンダー自動同期をOFFにしました');
+    }
+    renderSyncScreen();
+  });
   document.getElementById('google-conflict-mode')?.addEventListener('change', () => {
     saveGoogleSettings({ feedback: false, render: false });
     setSyncLog(state.settings.googleConflictMode === 'confirm' ? '競合時は確認して選びます' : '競合時は更新日時が新しい方を採用します');
@@ -3436,7 +3520,7 @@ function bindEvents() {
     if (sheetInput) { saveDesktopSheetRow(sheetInput.closest('[data-sheet-row]')); return; }
     if (event.target.id === 'f-date' || event.target.id === 'f-end-date') { renderRangeExclusions(); return; }
     if (event.target.matches('[data-day-modal-item]')) { scheduleSettingsAutosave({ immediate: true, section: 'expenses' }); return; }
-    if (event.target.id === 'google-export-start' || event.target.id === 'google-export-end') { renderSyncScreen(); return; }
+    if (event.target.id === 'google-export-start' || event.target.id === 'google-export-end') { saveGoogleSettings({ feedback: false, render: false, touch: false }); renderSyncScreen(); if (state.settings.googleCalendarAutoSync) runCalendarAutoSync({ force: true }); return; }
     if (event.target.id === 'invoice-font-size-select') {
       state.settings.invoiceFontSize = fontSizeLevel(event.target.value || DEFAULT_SETTINGS.invoiceFontSize);
       markSettingsSections('invoice');
