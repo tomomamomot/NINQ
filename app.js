@@ -6,7 +6,8 @@ const LEGACY_STORE_KEYS = [['s', 'hokunin3'].join(''), ['g', 'enba-box-v2'].join
 const DRIVE_SYNC_FILE = 'ninq-sync.json';
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const APP_VERSION = 'v2026.10.23-4';
+const APP_VERSION = 'v2026.12.02-1';
+const APP_RELEASE_DATE = '2026/12/02';
 const FIREBASE_POLL_INTERVAL_MS = 45000;
 const RECEIPT_REMOVAL_AT = '2026-07-18T00:00:00.000Z';
 const DEFAULT_EXPENSE_ITEMS = ['交通費', '駐車場代', '宿泊費', 'ガソリン代', '資材代', 'その他'];
@@ -900,6 +901,7 @@ function syncMenuClones() {
 function renderHeaders() {
   const monthText = fmtMonth(cursor);
   const version = document.getElementById('app-version-badge'); if (version) version.textContent = APP_VERSION;
+  const versionDate = document.getElementById('app-version-date'); if (versionDate) versionDate.textContent = APP_RELEASE_DATE;
   document.getElementById('cal-sub').textContent = `${monthText} ・ 予定 ${monthEntries().length}件`;
   document.getElementById('sub-sub').textContent = `${monthText}の外注出面`;
   document.getElementById('inv-sub').textContent = invoiceViewMode === 'annual' ? `${cursor.getFullYear()}年の年次集計` : `${monthText}の会社別帳票`;
