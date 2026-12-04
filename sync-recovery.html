@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json?v=35">
 <link rel="icon" href="icon-192.png?v=34">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=34">
-  <link rel="stylesheet" href="styles.css?v=101">
+  <link rel="stylesheet" href="styles.css?v=103">
 </head>
 <body class="account-loading">
 <section id="account-startup" role="status" aria-live="polite"><strong>NINQ</strong><h1>データを確認中</h1><p id="account-startup-message">ログイン状態を確認しています。</p><button id="account-startup-retry" type="button" hidden>再読み込み</button></section>
@@ -20,7 +20,7 @@
   <div class="topbar">
     <div class="topbar-row">
       <div>
-        <div class="topbar-title topbar-title-version">NINQ <span class="version-badge" id="app-version-badge">v----</span></div>
+        <div class="topbar-title topbar-title-version">NINQ <span class="version-badge" id="app-version-badge">v----</span><span class="version-date" id="app-version-date"></span></div>
         <div class="topbar-sub" id="cal-sub"></div>
       </div>
       <div class="topbar-actions">
@@ -224,8 +224,8 @@
         <span id="calendar-export-count">0件</span>
       </div>
       <div class="sync-actions two">
-        <div class="field"><label>開始日</label><input id="google-export-start" class="date-picker-input st-input" type="text" inputmode="none" readonly data-date-picker></div>
-        <div class="field"><label>終了日</label><input id="google-export-end" class="date-picker-input st-input" type="text" inputmode="none" readonly data-date-picker></div>
+        <div class="field"><label>開始月</label><input id="google-export-start" class="st-input" type="month"></div>
+        <div class="field"><label>終了月</label><input id="google-export-end" class="st-input" type="month"></div>
         <button class="btn-primary" type="button" id="google-export-range-btn">選択期間をGoogle登録</button>
         <button class="btn-secondary" type="button" id="google-open-selected-day-btn">選択日を開く</button>
       </div>
@@ -306,9 +306,9 @@
   <section id="safety-sync" class="safety-panel hidden"></section>
   <script src="cloud-format.js?v=1"></script>
   <script src="data-core.js?v=5"></script>
-  <script src="app.js?v=167"></script>
+  <script src="app.js?v=172"></script>
   <script src="recovery-store.js?v=1"></script>
-  <script src="safety-ui.js?v=12"></script>
+  <script src="safety-ui.js?v=13"></script>
   <script type="module" src="firebase-sync.js?v=8"></script>
   <script src="brand.js?v=35"></script>
   <script src="calendar-layout.js?v=28"></script>

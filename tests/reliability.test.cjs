@@ -435,3 +435,27 @@ test('PDF filenames use company and target month with safe characters',()=>{
  run("selectedCompany='A/B:社'");
  assert.equal(run("reportFileBase('請求書')"),'A_B_社2026年7月請求書');
 });
+
+test('saving with an old Calendar auto-sync preference never requests Google Calendar authorization',()=>{
+ const {run}=app();
+ run(`state.settings.googleCalendarAutoSync=true;window.calendarAuthCalls=0;getCalendarToken=async()=>{window.calendarAuthCalls++;return 'mock-token';};
+ window.timers=[];window.setTimeout=(callback)=>window.timers.push(callback);`);
+ assert.equal(run('saveState()'),true);
+ assert.equal(run(`state.entries[0].updatedAt='2026-09-07T00:00:00Z';saveState()`),true);
+ run('for (const callback of window.timers) callback()');
+ assert.equal(run('window.calendarAuthCalls'),0);
+ assert.doesNotMatch(fs.readFileSync('index.html','utf8'),/id="google-calendar-auto-sync"/);
+});
+
+test('the manual Google Calendar button keeps its month range and requests authorization only on demand',async()=>{
+ const {run}=app();
+ run(`document.getElementById('google-export-start').value='2026-09';document.getElementById('google-export-end').value='2026-10';window.calls=[];
+ getCalendarToken=async(prompt)=>{window.calls.push(['auth',prompt]);return 'mock-token';};
+ listNinqGoogleCalendarEvents=async(...args)=>{window.calls.push(['list',...args]);return [];};
+ upsertGoogleCalendarEvent=async(calendarId,group)=>{window.calls.push(['upsert',calendarId,group.start]);return 'created';};`);
+ assert.equal(await run('exportRangeCalendarIcs()'),true);
+ assert.deepEqual(JSON.parse(run('JSON.stringify(window.calls)')),[
+  ['auth','select_account'],['list','primary','2026-09-01','2026-10-31'],['upsert','primary','2026-09-06']
+ ]);
+ assert.match(fs.readFileSync('app.js','utf8'),/getElementById\('google-export-range-btn'\)\?\.addEventListener\('click', exportRangeCalendarIcs\)/);
+});
