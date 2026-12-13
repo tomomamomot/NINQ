@@ -195,6 +195,18 @@
     catch (error) { return '売上表示'; }
   }
 
+  function menuIcon(key) {
+    const icons = {
+      cal: 'M3 6h18v15H3z M7 3v5 M17 3v5 M3 11h18 M8 15h2 M14 15h2',
+      inv: 'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h5',
+      sub: 'M3 20v-2a6 5 0 0 1 12 0v2 M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7 M16 5a3 3 0 0 1 0 6 M18 14q4 1 3 6',
+      sync: 'M4 10a8 8 0 0 1 14-3l2 2 M20 4v5h-5 M20 14a8 8 0 0 1-14 3l-2-2 M4 20v-5h5',
+      st: 'M4 7h4 M12 7h8 M4 17h8 M16 17h4 M10 5a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M14 15a2 2 0 1 1 0 4 2 2 0 1 1 0-4',
+      sales: 'M2 12Q12 -2 22 12Q12 26 2 12Z M12 9a3 3 0 1 1 0 6 3 3 0 1 1 0-6'
+    };
+    return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[key]}"/></svg>`;
+  }
+
   function renderDrawer() {
     const drawer = drawerElement().querySelector(`#${DRAWER_ID}`);
     const active = currentScreen();
@@ -206,14 +218,15 @@
         <button class="ninq-drawer-icon-btn" type="button" data-ninq-menu-close aria-label="閉じる">×</button>
       </div>
       <div class="ninq-drawer-list">
-        ${items.map((item) => `<button class="ninq-drawer-item ${item.screen === active ? 'active' : ''}" type="button" data-ninq-screen="${item.screen}">${item.label}</button>`).join('')}
-        <button class="ninq-drawer-item ninq-drawer-sales" type="button" data-ninq-sales-toggle>${salesLabel()}</button>
+        ${items.map((item) => `<button class="ninq-drawer-item ${item.screen === active ? 'active' : ''}" type="button" data-ninq-screen="${item.screen}">${menuIcon(item.screen)}${item.label}</button>`).join('')}
+        <button class="ninq-drawer-item ninq-drawer-sales" type="button" data-ninq-sales-toggle>${menuIcon('sales')}${salesLabel()}</button>
       </div>`;
   }
 
   function openDrawer() {
     renderDrawer();
     drawerElement().classList.add('open');
+    drawerElement().querySelector('[data-ninq-menu-close]')?.focus();
     document.body.classList.add('ninq-drawer-open');
   }
 
@@ -302,6 +315,11 @@
   document.addEventListener('DOMContentLoaded', () => {
     injectStyle();
     refreshControls();
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !document.body.classList.contains('ninq-drawer-open')) return;
+      closeDrawer();
+      document.querySelector('.screen.active .topbar-actions [aria-label="メニュー"]')?.focus();
+    });
   });
 
   document.addEventListener('click', (event) => {

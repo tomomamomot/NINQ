@@ -1,5 +1,4 @@
 (function () {
-  const STYLE_ID = 'ninq-calendar-connections-style';
   const HOLIDAY_CACHE = new Map();
 
   function columnIndex(date) {
@@ -147,86 +146,6 @@
     });
   }
 
-  function injectStyle() {
-    if (document.getElementById(STYLE_ID)) return;
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = `
-      #sc-cal #cal-grid,
-      #sc-cal .cal-day,
-      #sc-cal .task-stack { overflow: visible !important; }
-      #sc-cal .task-stack {
-        display: block !important;
-        height: calc(var(--cal-slot-height) * 3 + 6px);
-        position: relative;
-      }
-      #sc-cal .cal-task,
-      #sc-cal .cal-task.cont-left,
-      #sc-cal .cal-task.cont-right,
-      #sc-cal .cal-task.cont-left.cont-right {
-        border-radius: 4px !important;
-      }
-      #sc-cal .cal-task {
-        position: absolute;
-        top: var(--slot-top, 0px);
-        left: 0;
-        z-index: 3;
-        width: calc(100% * var(--span, 1) + 4px * var(--bridge, 0));
-        display: flex !important;
-        align-items: center;
-        height: var(--cal-slot-height);
-        min-height: var(--cal-slot-height);
-        max-height: var(--cal-slot-height);
-        font-size: min(var(--cal-task-size), calc(var(--cal-slot-height) - 7px));
-        line-height: 1;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        word-break: keep-all !important;
-        -webkit-line-clamp: unset !important;
-        pointer-events: none;
-      }
-      #sc-cal .cal-task.night { top: var(--slot-top, calc(var(--cal-slot-height) + 3px)); }
-      #sc-cal .cal-day.holiday .dn,
-      #sc-cal .cal-day.holiday.sun .dn { color: var(--red); }
-      #sc-cal .cal-day.today.holiday .dn { color: var(--accent); }
-      #sc-cal .holiday-name {
-        display: block;
-        min-height: 13px;
-        margin-top: -2px;
-        margin-bottom: 1px;
-        color: var(--red);
-        font-size: var(--holiday-name-size);
-        line-height: 1;
-        font-weight: 900;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: clip;
-      }
-      @media (max-width: 480px) {
-        #sc-cal .task-stack {
-          display: block !important;
-          height: calc(var(--cal-slot-height) * 3 + 6px);
-        }
-        #sc-cal .cal-task {
-          width: calc(100% * var(--span, 1) + 4px * var(--bridge, 0));
-          height: var(--cal-slot-height);
-          min-height: var(--cal-slot-height);
-          max-height: var(--cal-slot-height);
-          line-height: 1;
-        }
-        #sc-cal .cal-task,
-        #sc-cal .cal-task.cont-left,
-        #sc-cal .cal-task.cont-right,
-        #sc-cal .cal-task.cont-left.cont-right {
-          border-radius: 3px !important;
-        }
-        #sc-cal .holiday-name { font-size: max(8px, calc(var(--holiday-name-size) - 1px)); min-height: 10px; }
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
   window.hasAdjacentCompany = function hasAdjacentCompanyBySite(ymd, entry) {
     return hasAdjacentBand(ymd, entry);
   };
@@ -244,7 +163,17 @@
     const rows = ['月', '火', '水', '木', '金', '土', '日'].map((label) => `<div class="cal-dow">${label}</div>`);
     const slotReservations = new Map();
 
-    for (let i = 0; i < 42; i += 1) {
+    // Only allocate the weeks the month actually uses.
+    const days = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
+    const weeks = Math.ceil((startCol + days) / 7);
+    const depths = Array(weeks).fill(1);
+    const holidays = new Set();
+    const key = monthKey(monthStart);
+    if (grid.dataset.month !== key) {
+      grid.parentElement.scrollTop = 0;
+      grid.dataset.month = key;
+    }
+    for (let i = 0; i < weeks * 7; i += 1) {
       const date = new Date(firstCell);
       date.setDate(firstCell.getDate() + i);
       const ymd = toYmd(date);
@@ -257,7 +186,7 @@
       if (ymd === toYmd(new Date())) classes.push('today');
       if (date.getDay() === 0) classes.push('sun');
       if (date.getDay() === 6) classes.push('sat');
-      if (holiday) classes.push('holiday');
+      if (holiday) { classes.push('holiday'); holidays.add(Math.floor(i / 7)); }
 
       const usedSlots = new Set(slotReservations.get(ymd) || []);
       const visibleItems = sortEntriesForCalendar(items).filter((entry) => isBandStart(ymd, entry, col));
@@ -266,10 +195,14 @@
         const slot = shiftSlot(entry, usedSlots);
         if (!slot) return;
         usedSlots.add(slot);
+        depths[Math.floor(i / 7)] = Math.max(depths[Math.floor(i / 7)], slot);
         const span = bandSpan(ymd, entry, col);
         reserveBandSpan(slotReservations, ymd, span, slot);
         const label = escapeHtml(companyEventTitle(entry));
-        lines.push(`<div class="${window.calendarTaskClass(entry)}" style="--slot:${slot};--slot-top:${slotTop(slot)};--span:${span};--bridge:${Math.max(0, span - 1)}">${label}</div>`);
+        const caption = span === 1 && entry.billingType !== 'contract' && entry.company && entry.site
+          ? escapeHtml(companyCalendarName(entry.company))
+          : label;
+        lines.push(`<div class="${window.calendarTaskClass(entry)}" title="${label}" aria-label="${label}" style="--slot-top:${slotTop(slot)};--span:${span};--bridge:${span - 1}"><span>${caption}</span></div>`);
       });
       const hiddenCount = Math.max(0, visibleItems.length - lines.length, items.length - 3);
       const more = hiddenCount ? `<div class="more-chip" aria-label="ほかに${hiddenCount}件">+${hiddenCount}</div>` : '';
@@ -277,12 +210,22 @@
       rows.push(`<button class="${classes.join(' ')}" data-date="${ymd}"><span class="dn">${date.getDate()}</span>${holidayHtml}<div class="task-stack">${lines.join('')}</div>${more}</button>`);
     }
 
+    // Keep each week's tracks aligned, including holidays and continuation bands.
+    const lanes = depths.reduce((sum, depth) => sum + depth, 0);
+    grid.style.minHeight = `calc(33px + ${weeks} * (var(--date-area) + 5px) + ${holidays.size} * var(--holiday-name-size) + ${lanes} * (var(--cal-slot-height) + 3px))`;
+    grid.style.gridTemplateRows = '32px ' + depths.map((depth, week) =>
+      `minmax(calc(var(--date-area) + ${holidays.has(week) ? 'var(--holiday-name-size)' : '0px'} + ${depth} * (var(--cal-slot-height) + 3px) + 5px), 1fr)`
+    ).join(' ');
     grid.innerHTML = rows.join('');
+    for (const week of holidays) {
+      for (let day = 0; day < 7; day++) {
+        grid.children[7 + week * 7 + day].classList.add('holiday-week');
+      }
+    }
     renderSummary();
   };
 
   document.addEventListener('DOMContentLoaded', () => {
-    injectStyle();
     if (typeof window.renderCalendar === 'function') window.renderCalendar();
   });
 })();

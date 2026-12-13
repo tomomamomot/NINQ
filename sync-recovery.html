@@ -13,6 +13,7 @@
 <link rel="icon" href="icon-192.png?v=34">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=34">
   <link rel="stylesheet" href="styles.css?v=104">
+  <link rel="stylesheet" href="ui.css?v=1" media="screen">
 </head>
 <body class="account-loading">
 <section id="account-startup" role="status" aria-live="polite"><strong>NINQ</strong><h1>データを確認中</h1><p id="account-startup-message">ログイン状態を確認しています。</p><button id="account-startup-retry" type="button" hidden>再読み込み</button></section>
@@ -20,12 +21,12 @@
   <div class="topbar">
     <div class="topbar-row">
       <div>
-        <div class="topbar-title topbar-title-version">NINQ <span class="version-badge" id="app-version-badge">v----</span><span class="version-date" id="app-version-date"></span></div>
+        <div class="topbar-title topbar-title-version"><span class="app-brand"><img src="ninq-logo.svg?v=34" width="36" height="36" alt="">NINQ</span><span class="version-badge" id="app-version-badge">v----</span><span class="version-date" id="app-version-date"></span></div>
         <div class="topbar-sub" id="cal-sub"></div>
       </div>
       <div class="topbar-actions">
-        <button class="ghost-btn sheet-open-btn" id="open-sheet-btn" type="button">出面表</button>
-        <button class="ghost-icon-btn" id="menu-toggle-btn" aria-label="メニュー">☰</button>
+        <button class="ghost-btn sheet-open-btn" id="open-sheet-btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3z M3 10h18 M10 10v10 M3 15h18"/></svg>出面表</button>
+        <button class="ghost-icon-btn" id="menu-toggle-btn" aria-label="メニュー"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18 M3 12h18 M3 18h18"/></svg></button>
       </div>
     </div>
     <div class="top-menu hidden" id="top-menu">
@@ -38,19 +39,27 @@
     </div>
   </div>
   <div class="month-nav">
-    <button id="prev-month-btn" aria-label="前月">&#8249;</button>
-    <span class="month-label" id="cal-mnav"></span>
-    <button id="next-month-btn" aria-label="次月">&#8250;</button>
+    <span class="month-label" id="cal-mnav" aria-live="polite"></span>
+    <button id="today-btn" type="button">今日</button>
+    <button id="prev-month-btn" aria-label="前月"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="next-month-btn" aria-label="次月"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
+  <div class="calendar-scroll">
   <div id="data-diagnostics" class="data-diagnostics"></div>
-  <div id="home-storage-status" class="storage-banner" role="status" aria-live="polite"></div>
+  <div class="calendar-info">
+    <div class="shift-key"><span>日勤</span><span>夜勤</span><span>出張</span><span id="sub-key">外注</span></div>
+    <div id="home-storage-status" class="storage-banner" role="status" aria-live="polite"></div>
+  </div>
   <div id="update-notice" class="safety-panel" hidden></div>
   <aside id="onboarding" class="safety-panel" hidden></aside>
   <div class="cal-grid" id="cal-grid"></div>
   <div id="day-entries" class="hidden"></div>
-  <div class="sum-grid" id="sum-grid"></div>
+  </div>
+  <div class="calendar-footer">
+    <div class="sum-grid" id="sum-grid"></div>
+    <button class="fab" id="fab-main" aria-label="予定を追加"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M12 5v14"/></svg></button>
+  </div>
   <aside class="desktop-sheet-panel" id="desktop-sheet-panel"></aside>
-  <button class="fab" id="fab-main" aria-label="追加">＋</button>
 </div>
 
 <div id="sc-sub" class="screen">
@@ -61,7 +70,7 @@
         <div class="topbar-sub" id="sub-sub"></div>
       </div>
       <div class="topbar-actions">
-        <button class="ghost-icon-btn" data-menu-open aria-label="メニュー">☰</button>
+        <button class="ghost-icon-btn" data-menu-open aria-label="メニュー"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18 M3 12h18 M3 18h18"/></svg></button>
       </div>
     </div>
     <div class="top-menu hidden top-menu-clone"></div>
@@ -83,7 +92,7 @@
         <div class="topbar-sub" id="inv-sub"></div>
       </div>
       <div class="topbar-actions">
-        <button class="ghost-icon-btn" data-menu-open aria-label="メニュー">☰</button>
+        <button class="ghost-icon-btn" data-menu-open aria-label="メニュー"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18 M3 12h18 M3 18h18"/></svg></button>
       </div>
     </div>
     <div class="top-menu hidden top-menu-clone"></div>
@@ -109,7 +118,7 @@
         <div class="topbar-title">設定</div>
       </div>
       <div class="topbar-actions">
-        <button class="ghost-icon-btn" data-menu-open aria-label="メニュー">☰</button>
+        <button class="ghost-icon-btn" data-menu-open aria-label="メニュー"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18 M3 12h18 M3 18h18"/></svg></button>
       </div>
     </div>
     <div class="top-menu hidden top-menu-clone"></div>
@@ -306,15 +315,15 @@
   <section id="safety-sync" class="safety-panel hidden"></section>
   <script src="cloud-format.js?v=1"></script>
   <script src="data-core.js?v=5"></script>
-  <script src="app.js?v=173"></script>
+  <script src="app.js?v=174"></script>
   <script src="recovery-store.js?v=1"></script>
-  <script src="safety-ui.js?v=13"></script>
+  <script src="safety-ui.js?v=15"></script>
   <script type="module" src="firebase-sync.js?v=8"></script>
   <script src="brand.js?v=36"></script>
-  <script src="calendar-layout.js?v=29"></script>
+  <script src="calendar-layout.js?v=30"></script>
   <script src="range-entries.js?v=28"></script>
-  <script src="calendar-connections.js?v=52"></script>
-  <script src="navigation-controls.js?v=43"></script>
+  <script src="calendar-connections.js?v=53"></script>
+  <script src="navigation-controls.js?v=44"></script>
   <script src="settings-polish.js?v=4"></script>
 <dialog id="invoice-delete-dialog" aria-labelledby="invoice-delete-title"><h2 id="invoice-delete-title">この控えを削除しますか？</h2><p id="invoice-delete-description"></p><p>カレンダーの予定は残ります。削除前の控えは復旧用コピーに残します。</p><div><button data-invoice-delete-cancel>キャンセル</button><button data-invoice-delete-confirm>この控えを削除する</button></div></dialog>
 </body>

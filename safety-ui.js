@@ -303,6 +303,7 @@ function renderSaveStatus() {
   else if (firebaseSyncInFlight) label = '同期中';
   else if (pending.pending) label = navigator.onLine ? '未送信' : '未送信（オフライン）';
   else if (firebaseUser && meta.lastSyncedAt) label = '同期済み';
+  if (host.dataset) host.dataset.status = storageFailure || cloudIssue || pending.pending ? 'attention' : firebaseSyncInFlight ? 'busy' : 'ok';
   host.textContent = label + (meta.lastSyncedAt ? ` ／ 最終同期 ${new Date(meta.lastSyncedAt).toLocaleString('ja-JP')}` : '');
 }
 function diagnosticHtml(issues) {

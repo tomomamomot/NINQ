@@ -6,7 +6,7 @@ const LEGACY_STORE_KEYS = [['s', 'hokunin3'].join(''), ['g', 'enba-box-v2'].join
 const DRIVE_SYNC_FILE = 'ninq-sync.json';
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const APP_VERSION = 'v2026.12.13-1';
+const APP_VERSION = 'v2026.12.13-2';
 const APP_RELEASE_DATE = '2026/12/13';
 const FIREBASE_POLL_INTERVAL_MS = 45000;
 const RECEIPT_REMOVAL_AT = '2026-07-18T00:00:00.000Z';
@@ -900,6 +900,8 @@ function renderHeaders() {
   document.getElementById('sub-sub').textContent = `${monthText}の外注出面`;
   document.getElementById('inv-sub').textContent = invoiceViewMode === 'annual' ? `${cursor.getFullYear()}年の年次集計` : `${monthText}の会社別帳票`;
   ['cal', 'sub'].forEach((prefix) => { const el = document.getElementById(`${prefix}-mnav`); if (el) el.textContent = monthText; });
+  const subKey = document.getElementById('sub-key');
+  if (subKey) subKey.hidden = !subcontractEnabled();
   const invoiceNav = document.getElementById('inv-mnav'); if (invoiceNav) invoiceNav.textContent = invoiceViewMode === 'annual' ? `${cursor.getFullYear()}年` : monthText;
 }
 function renderCalendar() {
@@ -1961,22 +1963,22 @@ function openModal(type, id = null) {
   const companyChoices = companyOptionPresets();
   const companyOptionsHtml = companyChoices.map((preset) => `<option value="${escapeHtml(preset.name)}" ${preset.name === entryCompany ? 'selected' : ''}>${escapeHtml(preset.sheetName || preset.name)}</option>`).join('');
   const companyInputValue = companyPresetByAnyName(entry.company)?.sheetName || entry.company;
-  const companyPickBlock = `<div class="company-combo"><select id="f-company-select"><option value="">選択</option>${companyOptionsHtml}</select><input id="f-company" value="${escapeHtml(companyInputValue)}" placeholder="法人格なしの会社名を入力できます"></div>`;
+  const companyPickBlock = `<div class="company-combo"><select id="f-company-select" aria-label="登録会社から選択"><option value="">選択</option>${companyOptionsHtml}</select><input id="f-company" value="${escapeHtml(companyInputValue)}" placeholder="会社名を入力"></div>`;
   document.getElementById('modal-title').textContent = id ? '予定を編集' : '予定を追加';
   document.getElementById('modal-body').innerHTML = `
     <div class="type-sel">${typeButtons}</div>
     <form id="entry-form">${!id && state.entries.length ? '<button type="button" class="btn-secondary" data-reuse-previous>前回の予定を使う</button>' : ''}
-      <div class="field"><label>売上方式</label><div class="type-sel billing-type-sel">${billingButtons}</div></div>
+      <div class="field billing-options"><label>売上方式</label><div class="type-sel billing-type-sel">${billingButtons}</div></div>
       <div class="field-r2">
-        <div class="field"><label>開始日</label><input id="f-date" class="date-picker-input" type="text" inputmode="none" readonly data-date-picker value="${escapeHtml(startValue)}"></div>
-        <div class="field"><label>終了日</label><input id="f-end-date" class="date-picker-input" type="text" inputmode="none" readonly data-date-picker value="${escapeHtml(endValue)}"></div>
+        <div class="field"><label for="f-date">開始日</label><input id="f-date" class="date-picker-input" type="text" inputmode="none" readonly data-date-picker value="${escapeHtml(startValue)}"></div>
+        <div class="field"><label for="f-end-date">終了日</label><input id="f-end-date" class="date-picker-input" type="text" inputmode="none" readonly data-date-picker value="${escapeHtml(endValue)}"></div>
       </div>
       <div class="range-exclude-wrap" id="range-exclude-wrap"></div>
       ${isSub ? `<div class="field" id="worker-wrap"><label>職人名</label><input id="f-worker" value="${escapeHtml(entry.workerName)}" placeholder="佐藤大工"></div>` : `<div class="field hidden" id="worker-wrap"><label>職人名</label><input id="f-worker" value="${escapeHtml(entry.workerName)}"></div>`}
-      <div class="field"><label>会社名</label>${companyPickBlock}</div>
-      <div class="field"><label>現場名</label><input id="f-site" value="${escapeHtml(entry.site)}" placeholder="空欄でも保存できます"></div>
-      <div class="field-r2"><div class="field"><label>勤務区分</label><select id="f-shift"><option value="day" ${entry.shift === 'day' ? 'selected' : ''}>日勤</option><option value="night" ${entry.shift === 'night' ? 'selected' : ''}>夜勤</option><option value="trip" ${entry.shift === 'trip' ? 'selected' : ''}>出張</option></select></div><div class="field ${isContract ? 'hidden' : ''}" id="labor-qty-wrap"><label>人工</label><input id="f-qty" type="number" min="0" step="0.5" value="${entry.qty}"></div></div>
-      <div class="${isContract ? 'hidden' : ''}" id="labor-rate-wrap"><div class="field"><label>単価</label><input id="f-rate" type="number" min="0" step="1" value="${rateFieldValue(entry.unitRate)}"></div><details ${num(entry.otHours) || num(entry.otRate) ? 'open' : ''}><summary>残業</summary><div class="field-r2"><div class="field"><label>残業時間</label><input id="f-ot-hours" type="number" min="0" step="0.5" value="${num(entry.otHours) || ''}"></div><div class="field"><label>残業単価</label><input id="f-ot-rate" type="number" min="0" step="1" value="${rateFieldValue(entry.otRate)}"></div></div></details></div>
+      <div class="field"><label for="f-company">会社名</label>${companyPickBlock}</div>
+      <div class="field"><label for="f-site">現場名</label><input id="f-site" value="${escapeHtml(entry.site)}" placeholder="空欄でも保存できます"></div>
+      <div class="field-r2"><div class="field"><label for="f-shift">勤務区分</label><select id="f-shift"><option value="day" ${entry.shift === 'day' ? 'selected' : ''}>日勤</option><option value="night" ${entry.shift === 'night' ? 'selected' : ''}>夜勤</option><option value="trip" ${entry.shift === 'trip' ? 'selected' : ''}>出張</option></select></div><div class="field ${isContract ? 'hidden' : ''}" id="labor-qty-wrap"><label for="f-qty">人工</label><input id="f-qty" type="number" min="0" step="0.5" value="${entry.qty}"></div></div>
+      <div class="${isContract ? 'hidden' : ''}" id="labor-rate-wrap"><div class="field"><label for="f-rate">単価（円）</label><input id="f-rate" type="number" min="0" step="1" value="${rateFieldValue(entry.unitRate)}"></div><details ${num(entry.otHours) || num(entry.otRate) ? 'open' : ''}><summary>残業</summary><div class="field-r2"><div class="field"><label>残業時間</label><input id="f-ot-hours" type="number" min="0" step="0.5" value="${num(entry.otHours) || ''}"></div><div class="field"><label>残業単価</label><input id="f-ot-rate" type="number" min="0" step="1" value="${rateFieldValue(entry.otRate)}"></div></div></details></div>
       <div class="field ${isContract ? '' : 'hidden'}" id="contract-amount-wrap"><label>請負金額（仕事全体）</label><input id="f-contract-amount" type="number" min="0" step="1" value="${num(entry.contractAmount) || ''}" placeholder="未確定の場合は空欄でも保存できます"><small class="field-note">複数日の場合は最終日に1回だけ売上へ計上します</small></div>
       <div class="${isSub ? '' : 'hidden'}" id="sub-pay-wrap">
         <div class="field-r2"><div class="field"><label>支払金額</label><input id="f-payment-amount" type="number" min="0" step="1" value="${optionalMoneyFieldValue(entry.paymentAmount, entry.paymentAmountSet)}" placeholder="実際に払う金額"></div><div class="field"><label>差額</label><input id="sub-diff-preview" readonly value=""></div></div>
@@ -1989,6 +1991,7 @@ function openModal(type, id = null) {
   renderRangeExclusions(editRange?.excludedDates || []);
   updateBillingTypeFields();
   updateSubcontractDiff();
+  document.getElementById('entry-modal')?.scrollTo?.(0, 0);
   document.getElementById('modal-bg').classList.add('open');
 }
 function closeModal() {
@@ -3260,6 +3263,13 @@ function bindEvents() {
   ['next-month-btn', 'sub-next-month-btn'].forEach((id) => document.getElementById(id).addEventListener('click', () => { cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1); if (monthKey(selectedDate) !== monthKey(cursor)) selectedDate = toYmd(cursor); renderAll(); }));
   document.getElementById('inv-prev-month-btn')?.addEventListener('click', () => { cursor = invoiceViewMode === 'annual' ? new Date(cursor.getFullYear() - 1, cursor.getMonth(), 1) : new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1); expandedAnnualMonth = ''; renderAll(); });
   document.getElementById('inv-next-month-btn')?.addEventListener('click', () => { cursor = invoiceViewMode === 'annual' ? new Date(cursor.getFullYear() + 1, cursor.getMonth(), 1) : new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1); expandedAnnualMonth = ''; renderAll(); });
+  document.getElementById('today-btn')?.addEventListener('click', () => {
+    const today = new Date();
+    selectedDate = toYmd(today);
+    cursor = startOfMonth(today);
+    renderAll();
+    document.querySelector('#cal-grid .today')?.scrollIntoView({block: 'nearest'});
+  });
   document.getElementById('fab-main').addEventListener('click', () => { closeDayModal(); openModal('self'); });
   document.getElementById('open-sheet-btn')?.addEventListener('click', openSheetPage);
   document.getElementById('fab-sub').addEventListener('click', () => { if (!subcontractEnabled()) return; closeDayModal(); openModal('sub'); });
