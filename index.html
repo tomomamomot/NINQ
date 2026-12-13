@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png?v=34">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=34">
   <link rel="stylesheet" href="styles.css?v=104">
-  <link rel="stylesheet" href="ui.css?v=1" media="screen">
+  <link rel="stylesheet" href="ui.css?v=2" media="screen">
 </head>
 <body class="account-loading">
 <section id="account-startup" role="status" aria-live="polite"><strong>NINQ</strong><h1>データを確認中</h1><p id="account-startup-message">ログイン状態を確認しています。</p><button id="account-startup-retry" type="button" hidden>再読み込み</button></section>
@@ -20,7 +20,7 @@
   <div class="topbar">
     <div class="topbar-row">
       <div>
-        <div class="topbar-title topbar-title-version"><span class="app-brand"><img src="ninq-logo.svg?v=34" width="36" height="36" alt="">NINQ</span><span class="version-badge" id="app-version-badge">v----</span><span class="version-date" id="app-version-date"></span></div>
+        <div class="topbar-title">NINQ</div>
         <div class="topbar-sub" id="cal-sub"></div>
       </div>
       <div class="topbar-actions">
@@ -201,6 +201,8 @@
     <div class="st-row"><span class="st-label">印鑑</span><div class="stamp-setting"><input id="st-stamp-file" type="file" accept="image/*" hidden><button class="btn-secondary" type="button" id="stamp-pick-btn">印鑑画像を登録</button><button class="btn-secondary" type="button" id="stamp-clear-btn">削除</button><img id="stamp-preview" class="stamp-preview hidden" alt="印鑑プレビュー"></div></div>
   </div>
 
+  <p class="app-release">NINQ <span id="app-version-badge"></span>（<span id="app-version-date"></span> 公開）</p>
+
   <div class="save-wrap">
     <button class="btn-primary" id="save-settings-btn">設定を保存</button>
     <div class="save-status" id="save-status" aria-live="polite"></div>
@@ -314,7 +316,7 @@
   <section id="safety-sync" class="safety-panel hidden"></section>
   <script src="cloud-format.js?v=1"></script>
   <script src="data-core.js?v=5"></script>
-  <script src="app.js?v=174"></script>
+  <script src="app.js?v=175"></script>
   <script src="recovery-store.js?v=1"></script>
   <script src="safety-ui.js?v=15"></script>
   <script type="module" src="firebase-sync.js?v=8"></script>

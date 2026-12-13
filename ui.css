@@ -16,25 +16,20 @@ button:focus-visible,summary:focus-visible,.field :is(input,select,textarea):foc
 button:active { filter:brightness(.94) }
 button { touch-action:manipulation }
 .topbar { padding:calc(10px + var(--safe-top)) 16px 10px; box-shadow:none }
-.topbar-title:not(.topbar-title-version) { font-size:var(--modal-title-size); line-height:1.3; letter-spacing:.01em }
-#sc-cal .topbar-title { font-size:calc(var(--modal-title-size) - 2px); line-height:1 }
-@media(max-width:480px) {
-  #sc-cal .topbar-title { font-size:calc(var(--modal-title-size) - 3px) }
+.topbar-title { font-size:var(--modal-title-size); line-height:1.3; letter-spacing:.01em }
+#sc-cal>.topbar {
+  --bar-pad:13px;
+  padding:calc(var(--bar-pad) + var(--safe-top)) 18px var(--bar-pad);
 }
-#sc-cal .app-brand {display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-#sc-cal .app-brand img {display:block;width:36px;height:36px;flex:none}
-#sc-cal .topbar-actions {flex:none}
-#sc-cal .version-badge {white-space:nowrap}
-@media(max-width:460px) {
-  #sc-cal .version-date {display:none}
+#sc-cal .topbar-title {
+  font-size:clamp(30px,calc(var(--modal-title-size) + 10px),34px);
+  font-weight:850;letter-spacing:.045em;line-height:1.1;white-space:nowrap
 }
-@media(max-width:400px) {
-  #sc-cal .topbar-title-version {display:grid;grid-template-columns:auto 1fr;gap:3px 8px}
-  #sc-cal .app-brand {display:contents}
-  #sc-cal .app-brand img {grid-row:1 / 3}
-  #sc-cal .version-badge {grid-column:2;padding:0;margin:0;border:0;background:none;font-size:10px;color:#cdd9e6;font-weight:500}
-  #sc-cal .version-badge::before {display:none}
-}
+#sc-cal .topbar-actions {flex:none;gap:10px}
+#sc-cal .topbar-actions button {height:50px;border-radius:14px;gap:8px}
+#sc-cal .ghost-icon-btn {width:50px}
+#sc-cal .ghost-icon-btn svg {width:27px;height:27px}
+#sc-st .app-release {margin:20px 12px 0;color:var(--sub);font-size:14px;line-height:1.5;text-align:center}
 .topbar-sub { color:#ccd8e5;font-size:12px;line-height:1.4 }
 .topbar-row { gap:6px }
 .topbar-actions { gap:7px }
@@ -43,8 +38,8 @@ button { touch-action:manipulation }
   border:1px solid #ffffff35;border-radius:11px;background:#ffffff0f;color:white
 }
 .topbar-actions .ghost-icon-btn { display:flex;width:40px;padding:0 }
-.sheet-open-btn { display:flex;padding:0 11px;font-size:13px }
-.sheet-open-btn svg { width:17px;color:var(--sky) }
+.sheet-open-btn { display:flex;padding:0 15px;font-size:clamp(17px,var(--body-size),19px);font-weight:750 }
+.sheet-open-btn svg { width:22px;height:22px;color:var(--sky) }
 #sc-cal.screen.active { display:flex;flex-direction:column;height:100dvh;min-height:0;overflow:hidden;padding:0 }
 #sc-cal>.topbar,#sc-cal>.month-nav { flex:none;position:relative;top:auto }
 #sc-cal .topbar-sub { display:none }
@@ -217,9 +212,8 @@ button { touch-action:manipulation }
   #day-modal-bg .day-modal {width:min(100%,500px);border-radius:22px 22px 0 0;padding-bottom:var(--safe-bot)}
 }
 @media(max-width:375px) {
-  #sc-cal .topbar {padding-inline:10px}
-  .sheet-open-btn {padding-inline:9px}
-  .sheet-open-btn svg {display:none}
+  #sc-cal>.topbar {padding-inline:12px}
+  .sheet-open-btn {padding-inline:10px}
   #sc-cal .month-nav {padding:9px 10px 7px 12px;gap:3px}
   #sc-cal .month-label {font-size:20px}
   #sc-cal .month-nav #today-btn {width:48px;margin-right:2px}
@@ -253,11 +247,15 @@ button { touch-action:manipulation }
   #sc-cal #cal-grid .dn {top:2px}
   #sc-cal .month-nav {padding-block:5px}
   #sc-cal .calendar-info {padding-block:1px 6px}
-  #sc-cal>.topbar {padding-block:calc(5px + var(--safe-top)) 5px}
+  #sc-cal>.topbar {--bar-pad:9px}
   #sc-cal .calendar-footer {padding-block:7px calc(7px + var(--safe-bot))}
   body[data-ui-size="1"] #cal-grid {--cal-slot-height:18px}
 }
 @media(max-width:350px) {
+  #sc-cal .topbar-title {font-size:28px}
+  #sc-cal .topbar-actions {gap:7px}
+  #sc-cal .topbar-actions button {gap:5px}
+  .sheet-open-btn {font-size:16px}
   #sc-inv .doc-out-row button {font-size:13px}
   #sc-inv .invoice-tool-row .invoice-date-control {display:flex;align-items:flex-start}
 }
