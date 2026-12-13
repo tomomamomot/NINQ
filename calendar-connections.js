@@ -189,7 +189,7 @@
       #sc-cal .cal-task.night { top: var(--slot-top, calc(var(--cal-slot-height) + 3px)); }
       #sc-cal .cal-day.holiday .dn,
       #sc-cal .cal-day.holiday.sun .dn { color: var(--red); }
-      #sc-cal .cal-day.today.holiday .dn { color: #fff; }
+      #sc-cal .cal-day.today.holiday .dn { color: var(--accent); }
       #sc-cal .holiday-name {
         display: block;
         min-height: 13px;

@@ -107,10 +107,10 @@
         text-overflow: ellipsis;
       }
       #sc-cal .summary-detail-toggle {
-        border: 1px solid var(--line);
+        border: 1px solid var(--accent);
         border-radius: 10px;
-        background: #fff;
-        color: var(--accent);
+        background: var(--accent);
+        color: #fff;
         font-size: max(12px, calc(var(--summary-label-size) - 1px));
         font-weight: 900;
         min-height: 46px;
@@ -167,8 +167,6 @@
           margin: 0 auto 2px;
           border-radius: 50%;
           align-items: center;
-          background: #4b5563;
-          color: #fff;
         }
         #sc-cal .cal-task {
           display: flex;

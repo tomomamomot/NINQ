@@ -95,7 +95,7 @@
       }
       .ninq-drawer-item.active {
         background: var(--accent-soft);
-        border-color: #bdd4ff;
+        border-color: var(--sky);
         color: var(--accent);
       }
       .ninq-drawer-sales {
