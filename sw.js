@@ -1,5 +1,5 @@
-const CACHE = 'ninq-v202';
-const ASSETS = ['./', './index.html', './styles.css?v=104', './ui.css?v=2', './cloud-format.js?v=1', './data-core.js?v=5', './app.js?v=175', './recovery-store.js?v=1', './safety-ui.js?v=15', './firebase-sync.js?v=8', './brand.js?v=36', './calendar-layout.js?v=30', './range-entries.js?v=28', './calendar-connections.js?v=53', './navigation-controls.js?v=44', './settings-polish.js?v=4', './manifest.json?v=36', './ninq-logo.svg?v=34', './ninq-wordmark.svg?v=2', './icon-192.png?v=34', './icon-512.png?v=34', './apple-touch-icon.png?v=34'];
+const CACHE = 'ninq-v203';
+const ASSETS = ['./', './index.html', './styles.css?v=104', './ui.css?v=3', './ninq-display.woff', './cloud-format.js?v=1', './data-core.js?v=5', './app.js?v=176', './recovery-store.js?v=1', './safety-ui.js?v=15', './firebase-sync.js?v=8', './brand.js?v=36', './calendar-layout.js?v=30', './range-entries.js?v=28', './calendar-connections.js?v=53', './navigation-controls.js?v=44', './settings-polish.js?v=4', './manifest.json?v=36', './ninq-logo.svg?v=34', './ninq-wordmark.svg?v=2', './icon-192.png?v=34', './icon-512.png?v=34', './apple-touch-icon.png?v=34'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

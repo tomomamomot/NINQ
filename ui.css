@@ -1,4 +1,12 @@
 /* Screen only. Printed documents use the existing paper layout. */
+/* Only the calendar heading uses this four-letter display face. */
+@font-face {
+  font-family:"NINQ Display";
+  src:url("./ninq-display.woff") format("woff");
+  font-weight:900;
+  font-display:swap;
+  unicode-range:U+0049,U+004E,U+0051;
+}
 :root {
   --ink:#172337; --sub:#52647a; --bg:#f4f7fa; --line:#dce4ec;
   --hairline:#e5eaf1; --muted:#64748b; --focus:#0284c7;
@@ -23,7 +31,8 @@ button { touch-action:manipulation }
 }
 #sc-cal .topbar-title {
   font-size:clamp(30px,calc(var(--modal-title-size) + 10px),34px);
-  font-weight:850;letter-spacing:.045em;line-height:1.1;white-space:nowrap
+  font-family:"NINQ Display","Arial Black",var(--app-font);
+  font-weight:900;letter-spacing:normal;line-height:1.1;white-space:nowrap
 }
 #sc-cal .topbar-actions {flex:none;gap:10px}
 #sc-cal .topbar-actions button {height:50px;border-radius:14px;gap:8px}
