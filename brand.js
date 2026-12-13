@@ -1,7 +1,7 @@
 (function () {
   const APP_NAME = 'NINQ';
-  const THEME_COLOR = '#0b1016';
-  const MANIFEST_PATH = 'manifest.json?v=34';
+  const THEME_COLOR = '#172337';
+  const MANIFEST_PATH = 'manifest.json?v=36';
   const LOGO_PATH = 'ninq-logo.svg?v=33';
   const APPLE_ICON_PATH = 'apple-touch-icon.png?v=33';
 
