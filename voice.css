@@ -1,0 +1,63 @@
+#sc-cal #voice-open {
+  flex:none;display:grid;place-items:center;width:51px;height:51px;padding:0;
+  color:#71d6ff;background:#172337;border:0;border-radius:17px;
+}
+#voice-open svg,#v-mic svg {width:25px;height:25px}
+@media(max-width:460px) {
+  #sc-cal .calendar-footer {gap:6px;padding-inline:8px}
+  #sc-cal .sum-grid,#sc-cal.summary-expanded .sum-grid {grid-template-columns:minmax(0,.8fr) minmax(0,1.34fr) 44px;gap:3px}
+  #sc-cal .sum-card:nth-child(even){padding-left:6px}
+  #sc-cal .sum-grid .sv {font-size:clamp(14px,4.1vw,18px)}
+  #sc-cal #voice-open,#sc-cal #fab-main {width:46px;height:46px;border-radius:15px}
+}
+@media(max-width:355px) {
+  #sc-cal .calendar-footer {padding-inline:5px;gap:4px}
+  #sc-cal #voice-open,#sc-cal #fab-main {width:42px;height:44px}
+  #sc-cal .sum-grid .sv {font-size:13px}
+}
+#voice-panel {position:fixed;inset:0;margin:auto;width:min(480px,100% - 20px);max-width:none;
+  max-height:94vh;max-height:calc(100dvh - max(24px,env(safe-area-inset-top)) - max(24px,env(safe-area-inset-bottom)));
+  background:#fff;color:#172337;border:none;border-radius:22px;padding:0;overflow:hidden;
+  text-align:left;box-shadow:0 20px 70px #07142840;font:inherit;color-scheme:light}
+#voice-panel[open]{display:flex;flex-direction:column}
+#voice-panel::backdrop{background:#08162799;backdrop-filter:blur(3px)}
+#voice-panel [hidden]{display:none!important}
+#voice-panel header,#voice-panel footer{flex:none;padding:14px 18px}
+#voice-panel header{display:flex;align-items:center;justify-content:space-between;padding-block:10px;border-bottom:1px solid #e0e8ee}
+#voice-panel footer{border-top:1px solid #e0e8ee;background:#fff}
+#voice-panel .v-content{padding:16px 18px;min-height:0;overflow:auto;overscroll-behavior:contain}
+#voice-panel h2,#voice-panel h3{margin:0;font-size:19px;line-height:1.45;font-weight:800}
+#voice-panel h3{font-size:16px;margin-top:18px;margin-bottom:5px}
+#voice-panel button{display:block;width:100%;min-height:46px;padding:10px 12px;border-radius:13px;
+  border:none;background:#edf4f8;font:inherit;font-weight:700;font-size:16px;color:#214661}
+#voice-panel button:disabled{opacity:.47}
+#voice-panel #v-close{width:44px;min-height:44px;padding:0;font-size:26px;background:#f0f5f9}
+#voice-panel #v-mic{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;background:#172337;color:white;font-size:17px}
+#v-mic svg{color:#6dd4fe}
+#voice-panel #v-mic.v-listening{background:#a02f3f}
+#v-mic.v-listening svg{color:white}
+#voice-panel #v-status,#voice-panel .v-note{margin:8px 0 0;font-size:13px;line-height:1.6;color:#50667a}
+#voice-panel #v-status{color:#086689}
+#voice-panel footer #v-status{color:#9b2834;margin:0 0 8px}
+#voice-panel #v-status:empty{display:none}
+#voice-panel .v-next{background:#0276a8;color:white;min-height:50px}
+#voice-panel .v-sample,#voice-panel .v-quote{font-size:14px;line-height:1.6;padding:11px 13px;text-align:left;
+  background:#f1f8fc;color:#1b4f69;font-weight:500;margin:8px 0 0;overflow-wrap:anywhere}
+#voice-panel .v-quote{margin:0;border-radius:12px;border-left:3px solid #35b8ef}
+#voice-panel label{display:block;min-width:0;margin:12px 0 0;font-size:13px;line-height:1.5;color:#40556b;font-weight:700}
+#voice-panel :is(input,select,textarea){display:block;min-width:0;width:100%;min-height:46px;background:white;color:#13273d;
+  font:inherit;font-size:16px;line-height:1.4;margin:5px 0 0;padding:9px 10px;border-radius:10px;border:1px solid #c6d4df;box-sizing:border-box}
+#voice-panel input[type=date]{padding-inline:6px;font-size:15px}
+#voice-panel textarea{resize:vertical;line-height:1.65;font-weight:500}
+#voice-panel :is(input,select,textarea):focus{outline:2px solid #10a6db;outline-offset:1px}
+#voice-panel .v-pair,#voice-panel .v-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#voice-panel .v-actions{grid-template-columns:1fr 1.8fr}
+#voice-panel .v-check{display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;background:#e7f6fc;color:#134461;font-size:14px}
+#voice-panel .v-check input{min-height:22px;height:22px;width:22px;flex:none;margin:0;appearance:auto;accent-color:#0276a8}
+#voice-panel #v-duplicate{background:#fff1d5;color:#734300}
+#v-total{float:right;color:#006b96}
+@media(max-width:365px){
+  #voice-panel .v-content,#voice-panel header,#voice-panel footer{padding-inline:12px}
+  #voice-panel .v-pair{gap:6px}
+  #voice-panel input[type=date]{font-size:13px}
+}
