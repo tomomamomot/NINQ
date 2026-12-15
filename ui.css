@@ -178,6 +178,33 @@ button { touch-action:manipulation }
 #entry-form .btn-primary,.day-mini-list>.btn-primary,.day-mini-empty>.btn-primary {background:var(--sky);color:var(--accent)}
 #entry-form .btn-secondary {font-size:15px}
 #entry-form .company-combo {grid-template-columns:minmax(94px,.85fr) minmax(0,1.4fr)}
+/* Keep a readable part of both names in a one-day cell. Wrapping into a
+   clipped second line prevents the last visible character being cut in half. */
+#sc-cal #cal-grid .cal-task.cal-pair {
+  container-type:inline-size;padding-inline:2px 1px;text-align:left;letter-spacing:0;--pair-size:39cqi;
+}
+#sc-cal #cal-grid .cal-task.cal-pair-contract {--pair-size:29cqi}
+#cal-grid .cal-pair > span {
+  font-size:min(var(--cal-task-size),var(--pair-size));text-overflow:clip;
+  line-height:1.2;height:1.2em;white-space:normal;word-break:break-all;line-break:anywhere;
+}
+#cal-grid .cal-pair .cal-company {flex:none;max-width:max(1.04em,100% - 2.52em)}
+#cal-grid .cal-pair-contract .cal-company {max-width:1.04em}
+#cal-grid .cal-pair .cal-slash {flex:none;width:.45em;text-align:center;opacity:.8}
+#cal-grid .cal-pair .cal-site {flex:1;min-width:0}
+#cal-grid .cal-pair .cal-contract {font-size:min(var(--cal-task-size),var(--pair-size));flex:none;line-height:1.1;font-weight:800}
+#entry-form #sub-pay-wrap {margin:0 0 16px;padding:12px;border:1px solid #c6dcf5;border-radius:14px;background:#f1f7ff}
+#sub-pay-title {margin:0 0 10px;color:#184d83;font-size:max(16px,var(--field-label-size));line-height:1.4}
+#entry-form #sub-pay-wrap .field {min-width:0;margin-bottom:10px}
+#entry-form #sub-pay-wrap input {background:#fff;min-width:0;font-variant-numeric:tabular-nums}
+#entry-form #sub-pay-wrap #sub-diff-preview {background:#e5eef9;color:#1a4170;border-color:transparent;font-weight:700}
+#entry-form #sub-pay-wrap .sub-pay-note {margin:0;font-size:14px;line-height:1.5;font-weight:500;color:#365270}
+#entry-form #sub-pay-wrap .sub-pay-note strong {color:#184d83}
+@media(max-width:350px) {
+  #entry-form #sub-pay-wrap {padding:10px}
+  #entry-form #sub-pay-wrap .field-r2 {gap:6px}
+  #entry-form #sub-pay-wrap input {padding-inline:7px}
+}
 /* Menu and secondary screens */
 #ninq-menu-drawer {width:min(80vw,320px);max-width:none;padding:calc(15px + var(--safe-top)) 15px 20px;overflow:auto}
 #ninq-menu-drawer .ninq-drawer-head {display:flex;justify-content:space-between;padding:0 4px}

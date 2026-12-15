@@ -199,10 +199,14 @@
         const span = bandSpan(ymd, entry, col);
         reserveBandSpan(slotReservations, ymd, span, slot);
         const label = escapeHtml(companyEventTitle(entry));
-        const caption = span === 1 && entry.billingType !== 'contract' && entry.company && entry.site
-          ? escapeHtml(companyCalendarName(entry.company))
-          : label;
-        lines.push(`<div class="${window.calendarTaskClass(entry)}" title="${label}" aria-label="${label}" style="--slot-top:${slotTop(slot)};--span:${span};--bridge:${span - 1}"><span>${caption}</span></div>`);
+        const site = String(entry.site || '').trim();
+        const company = span === 1 && site ? companyCalendarName(entry.company) : '';
+        const contract = entry.billingType === 'contract';
+        const caption = company
+          ? `${contract ? '<b class="cal-contract">請</b>' : ''}<span class="cal-company">${escapeHtml(company)}</span><span class="cal-slash">/</span><span class="cal-site">${escapeHtml(site)}</span>`
+          : `<span>${label}</span>`;
+        const split = company ? ' cal-pair' + (contract ? ' cal-pair-contract' : '') : '';
+        lines.push(`<div class="${window.calendarTaskClass(entry)}${split}" title="${label}" aria-label="${label}" style="--slot-top:${slotTop(slot)};--span:${span};--bridge:${span - 1}">${caption}</div>`);
       });
       const hiddenCount = Math.max(0, visibleItems.length - lines.length, items.length - 3);
       const more = hiddenCount ? `<div class="more-chip" aria-label="ほかに${hiddenCount}件">+${hiddenCount}</div>` : '';
