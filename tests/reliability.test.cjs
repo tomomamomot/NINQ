@@ -459,3 +459,42 @@ test('the manual Google Calendar button keeps its month range and requests autho
  ]);
  assert.match(fs.readFileSync('app.js','utf8'),/getElementById\('google-export-range-btn'\)\?\.addEventListener\('click', exportRangeCalendarIcs\)/);
 });
+
+test('calendar shows company alias and site even in a single cell',()=>{
+  const {run,context}=app();
+  vm.runInContext(fs.readFileSync('calendar-connections.js','utf8'),context);
+  const html=run(`
+    const grid=document.getElementById('cal-grid');
+    grid.parentElement={};grid.children=Array.from({length:50},()=>({classList:{add(){}}}));
+    renderSummary=()=>{};
+    state.settings.companyRates=[{name:'有',sheetName:'有明建設',officialName:'株式会社有明建設'}];
+    state.entries=['01','02','04','05','06','07'].map(day=>normalizeEntry({
+      date:'2026-09-'+day,company:'有明建設',site:day==='01'?'田中邸':day==='02'?'A & B':day==='04'?'':'新宿',
+      billingType:day==='02'?'contract':'labor'
+    }));
+    window.renderCalendar();grid.innerHTML;
+  `);
+  assert.match(html,/class="cal-company">有<\/span><span class="cal-slash">\/<\/span><span class="cal-site">田中邸<\/span>/);
+  assert.match(html,/class="cal-contract">請<\/b>.*class="cal-site">A &amp; B<\/span>/);
+  assert.match(html,/title="有" aria-label="有"[^>]*><span>有<\/span>/);
+  assert.match(html,/--span:2;--bridge:1"><span>有 \/ 新宿<\/span>/);
+  assert.match(html,/data-date="2026-09-07".*?class="cal-site">新宿<\/span>/);
+});
+test('worker, payment and difference are one section before overtime',()=>{
+  const {run}=app();
+  const html=run(`
+    renderRangeExclusions=()=>{};
+    openModal('sub');
+    document.getElementById('modal-body').innerHTML;
+  `);
+  const section=html.match(/<section [^>]*id="sub-pay-wrap"[\s\S]*?<\/section>/);
+  assert.ok(section && section.index<html.indexOf('<summary>残業</summary>'));
+  assert.match(section[0],/外注職人への支払い[\s\S]+id="f-worker"[\s\S]+id="f-payment-amount"[\s\S]+id="sub-diff-preview"/);
+  assert.doesNotMatch(section[0],/f-ot-hours|f-ot-rate/);
+  assert.equal(run(`
+    document.querySelector=sel=>sel.includes('data-entry-type')?{dataset:{entryType:'sub'}}:null;
+    document.getElementById('f-qty').value='1';document.getElementById('f-rate').value='35000';
+    document.getElementById('f-payment-amount').value='27000';updateSubcontractDiff();
+    document.getElementById('sub-diff-preview').value;
+  `),'¥8,000');
+});

@@ -6,8 +6,8 @@ const LEGACY_STORE_KEYS = [['s', 'hokunin3'].join(''), ['g', 'enba-box-v2'].join
 const DRIVE_SYNC_FILE = 'ninq-sync.json';
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const APP_VERSION = 'v2026.12.13-4';
-const APP_RELEASE_DATE = '2026/12/13';
+const APP_VERSION = 'v2026.12.15-1';
+const APP_RELEASE_DATE = '2026/12/15';
 const FIREBASE_POLL_INTERVAL_MS = 45000;
 const RECEIPT_REMOVAL_AT = '2026-07-18T00:00:00.000Z';
 const DEFAULT_EXPENSE_ITEMS = ['交通費', '駐車場代', '宿泊費', 'ガソリン代', '資材代', 'その他'];
@@ -1974,16 +1974,20 @@ function openModal(type, id = null) {
         <div class="field"><label for="f-end-date">終了日</label><input id="f-end-date" class="date-picker-input" type="text" inputmode="none" readonly data-date-picker value="${escapeHtml(endValue)}"></div>
       </div>
       <div class="range-exclude-wrap" id="range-exclude-wrap"></div>
-      ${isSub ? `<div class="field" id="worker-wrap"><label>職人名</label><input id="f-worker" value="${escapeHtml(entry.workerName)}" placeholder="佐藤大工"></div>` : `<div class="field hidden" id="worker-wrap"><label>職人名</label><input id="f-worker" value="${escapeHtml(entry.workerName)}"></div>`}
+      <section class="${isSub ? '' : 'hidden'}" id="sub-pay-wrap" aria-labelledby="sub-pay-title">
+        <h3 id="sub-pay-title">外注職人への支払い</h3>
+        <div class="field"><label for="f-worker">職人名</label><input id="f-worker" value="${escapeHtml(entry.workerName)}" placeholder="佐藤大工"></div>
+        <div class="field-r2">
+          <div class="field"><label for="f-payment-amount">支払金額（円）</label><input id="f-payment-amount" type="number" inputmode="numeric" min="0" step="1" value="${optionalMoneyFieldValue(entry.paymentAmount, entry.paymentAmountSet)}" placeholder="支払額"></div>
+          <div class="field"><label for="sub-diff-preview">差額</label><input id="sub-diff-preview" readonly value=""></div>
+        </div>
+        <div class="sub-pay-note">売上 <strong id="sub-sales-preview">¥0</strong> − 支払金額 ＝ 差額</div>
+      </section>
       <div class="field"><label for="f-company">会社名</label>${companyPickBlock}</div>
       <div class="field"><label for="f-site">現場名</label><input id="f-site" value="${escapeHtml(entry.site)}" placeholder="空欄でも保存できます"></div>
       <div class="field-r2"><div class="field"><label for="f-shift">勤務区分</label><select id="f-shift"><option value="day" ${entry.shift === 'day' ? 'selected' : ''}>日勤</option><option value="night" ${entry.shift === 'night' ? 'selected' : ''}>夜勤</option><option value="trip" ${entry.shift === 'trip' ? 'selected' : ''}>出張</option></select></div><div class="field ${isContract ? 'hidden' : ''}" id="labor-qty-wrap"><label for="f-qty">人工</label><input id="f-qty" type="number" min="0" step="0.5" value="${entry.qty}"></div></div>
       <div class="${isContract ? 'hidden' : ''}" id="labor-rate-wrap"><div class="field"><label for="f-rate">単価（円）</label><input id="f-rate" type="number" min="0" step="1" value="${rateFieldValue(entry.unitRate)}"></div><details ${num(entry.otHours) || num(entry.otRate) ? 'open' : ''}><summary>残業</summary><div class="field-r2"><div class="field"><label>残業時間</label><input id="f-ot-hours" type="number" min="0" step="0.5" value="${num(entry.otHours) || ''}"></div><div class="field"><label>残業単価</label><input id="f-ot-rate" type="number" min="0" step="1" value="${rateFieldValue(entry.otRate)}"></div></div></details></div>
       <div class="field ${isContract ? '' : 'hidden'}" id="contract-amount-wrap"><label>請負金額（仕事全体）</label><input id="f-contract-amount" type="number" min="0" step="1" value="${num(entry.contractAmount) || ''}" placeholder="未確定の場合は空欄でも保存できます"><small class="field-note">複数日の場合は最終日に1回だけ売上へ計上します</small></div>
-      <div class="${isSub ? '' : 'hidden'}" id="sub-pay-wrap">
-        <div class="field-r2"><div class="field"><label>支払金額</label><input id="f-payment-amount" type="number" min="0" step="1" value="${optionalMoneyFieldValue(entry.paymentAmount, entry.paymentAmountSet)}" placeholder="実際に払う金額"></div><div class="field"><label>差額</label><input id="sub-diff-preview" readonly value=""></div></div>
-        <div class="sub-pay-note">売上計算 <strong id="sub-sales-preview">¥0</strong> との差額を表示します</div>
-      </div>
       <details ${Object.values(entry.expenses || {}).some(value => num(value)) ? 'open' : ''}><summary>経費</summary><div class="field-r2">${expenseFields}</div></details>
       <details ${entry.notes ? 'open' : ''}><summary>メモ</summary><div class="field"><textarea id="f-notes" aria-label="メモ" placeholder="注意点やメモ">${escapeHtml(entry.notes)}</textarea></div></details>
       <div class="btn-row entry-actions"><button class="btn-secondary" type="button" id="cancel-entry-btn">キャンセル</button><button class="btn-primary" type="submit">保存</button></div>
@@ -3379,7 +3383,6 @@ function bindEvents() {
     if (event.target.matches('[data-entry-type]')) {
       if (event.target.dataset.entryType === 'sub' && !subcontractEnabled()) return;
       document.querySelectorAll('[data-entry-type]').forEach((button) => button.classList.remove('active')); event.target.classList.add('active');
-      document.getElementById('worker-wrap').classList.toggle('hidden', event.target.dataset.entryType !== 'sub');
       updateSubcontractDiff();
       return;
     }
