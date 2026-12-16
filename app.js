@@ -6,8 +6,8 @@ const LEGACY_STORE_KEYS = [['s', 'hokunin3'].join(''), ['g', 'enba-box-v2'].join
 const DRIVE_SYNC_FILE = 'ninq-sync.json';
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const APP_VERSION = 'v2026.12.15-1';
-const APP_RELEASE_DATE = '2026/12/15';
+const APP_VERSION = 'v2026.12.16-1';
+const APP_RELEASE_DATE = '2026/12/16';
 const FIREBASE_POLL_INTERVAL_MS = 45000;
 const RECEIPT_REMOVAL_AT = '2026-07-18T00:00:00.000Z';
 const DEFAULT_EXPENSE_ITEMS = ['交通費', '駐車場代', '宿泊費', 'ガソリン代', '資材代', 'その他'];
@@ -3308,7 +3308,7 @@ function bindEvents() {
   document.getElementById('tgl-inv').addEventListener('click', () => { document.getElementById('tgl-inv').classList.toggle('on'); document.getElementById('inv-no-row').classList.toggle('hidden', !document.getElementById('tgl-inv').classList.contains('on')); scheduleSettingsAutosave({ immediate: true, section: 'invoice' }); });
   document.getElementById('tgl-subcontract')?.addEventListener('click', () => { document.getElementById('tgl-subcontract').classList.toggle('on'); scheduleSettingsAutosave({ immediate: true, section: 'display' }); });
   ['tgl-sales-labor', 'tgl-sales-overtime', 'tgl-sales-expenses'].forEach((id) => document.getElementById(id)?.addEventListener('click', () => { document.getElementById(id).classList.toggle('on'); scheduleSettingsAutosave({ immediate: true, section: 'display' }); }));
-  document.getElementById('modal-bg').addEventListener('click', (event) => { if (event.target.id === 'modal-bg') closeModal(); });
+  // A selection drag ending outside the form can click its backdrop. Keep the draft open.
   document.addEventListener('click', (event) => {
     if (event.target.id === 'expense-quick-edit-bg' || event.target.closest('[data-expense-quick-cancel]')) { closeExpenseQuickEdit(); return; }
     const expenseChip = event.target.closest('[data-expense-entry-id][data-expense-id]');
