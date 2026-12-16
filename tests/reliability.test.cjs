@@ -498,3 +498,33 @@ test('worker, payment and difference are one section before overtime',()=>{
     document.getElementById('sub-diff-preview').value;
   `),'¥8,000');
 });
+
+test('entry backdrop clicks and drag releases keep add/edit open until explicit cancellation',()=>{
+  const {run,context}=app();
+  const doc=context.document, get=doc.getElementById.bind(doc);
+  const listeners=new Map();
+  doc.getElementById=id=>{
+    const element=get(id);
+    element.addEventListener=(type,fn)=>{ if(type==='click')listeners.set(id,fn); };
+    return element;
+  };
+  doc.addEventListener=(type,fn)=>{ if(type==='click')listeners.set('document',fn); };
+  let open=false;
+  get('modal-bg').classList={add(){open=true},remove(){open=false}};
+  run('renderRangeExclusions=()=>{};bindEvents()');
+  const click=id=>{
+    const target={id,closest:()=>null,matches:sel=>sel==='#'+id};
+    listeners.get(id)?.({target});
+    listeners.get('document')({target});
+  };
+  for(const id of [null,'a']){
+    run("openModal('self',"+JSON.stringify(id)+")");
+    get('f-site').value='コピー中の現場名';
+    click('modal-bg');
+    assert.equal(open,true);
+    assert.equal(run('editingId'),id);
+    assert.equal(get('f-site').value,'コピー中の現場名');
+    click('cancel-entry-btn');
+    assert.equal(open,false);
+  }
+});
