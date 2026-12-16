@@ -348,7 +348,7 @@
     }
 
     const closeButton = event.target.closest('[data-ninq-menu-close]');
-    if (closeButton || event.target.id === SCRIM_ID) {
+    if (closeButton) {
       event.preventDefault();
       event.stopPropagation();
       closeDrawer();

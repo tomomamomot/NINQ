@@ -6,7 +6,7 @@ const LEGACY_STORE_KEYS = [['s', 'hokunin3'].join(''), ['g', 'enba-box-v2'].join
 const DRIVE_SYNC_FILE = 'ninq-sync.json';
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const APP_VERSION = 'v2026.12.16-1';
+const APP_VERSION = 'v2026.12.16-2';
 const APP_RELEASE_DATE = '2026/12/16';
 const FIREBASE_POLL_INTERVAL_MS = 45000;
 const RECEIPT_REMOVAL_AT = '2026-07-18T00:00:00.000Z';
@@ -3308,12 +3308,12 @@ function bindEvents() {
   document.getElementById('tgl-inv').addEventListener('click', () => { document.getElementById('tgl-inv').classList.toggle('on'); document.getElementById('inv-no-row').classList.toggle('hidden', !document.getElementById('tgl-inv').classList.contains('on')); scheduleSettingsAutosave({ immediate: true, section: 'invoice' }); });
   document.getElementById('tgl-subcontract')?.addEventListener('click', () => { document.getElementById('tgl-subcontract').classList.toggle('on'); scheduleSettingsAutosave({ immediate: true, section: 'display' }); });
   ['tgl-sales-labor', 'tgl-sales-overtime', 'tgl-sales-expenses'].forEach((id) => document.getElementById(id)?.addEventListener('click', () => { document.getElementById(id).classList.toggle('on'); scheduleSettingsAutosave({ immediate: true, section: 'display' }); }));
-  // A selection drag ending outside the form can click its backdrop. Keep the draft open.
+  // A selection drag can end on a backdrop. Only explicit controls should dismiss dialogs.
   document.addEventListener('click', (event) => {
-    if (event.target.id === 'expense-quick-edit-bg' || event.target.closest('[data-expense-quick-cancel]')) { closeExpenseQuickEdit(); return; }
+    if (event.target.closest('[data-expense-quick-cancel]')) { closeExpenseQuickEdit(); return; }
     const expenseChip = event.target.closest('[data-expense-entry-id][data-expense-id]');
     if (expenseChip) { openExpenseQuickEdit(expenseChip.dataset.expenseEntryId, expenseChip.dataset.expenseId); return; }
-    if (event.target.id === 'date-picker-bg' || event.target.matches('[data-date-picker-cancel]')) { closeDatePicker(); return; }
+    if (event.target.matches('[data-date-picker-cancel]')) { closeDatePicker(); return; }
     if (event.target.matches('[data-date-picker-ok]')) { commitDatePicker(); return; }
     if (event.target.matches('[data-date-picker-prev]')) { datePickerCursor = new Date(datePickerCursor.getFullYear(), datePickerCursor.getMonth() - 1, 1); renderDatePicker(); return; }
     if (event.target.matches('[data-date-picker-next]')) { datePickerCursor = new Date(datePickerCursor.getFullYear(), datePickerCursor.getMonth() + 1, 1); renderDatePicker(); return; }
@@ -3345,7 +3345,7 @@ function bindEvents() {
     const removeSettingItem = event.target.closest('[data-remove-setting-item]');
     if (removeSettingItem) { const hiddenId = removeSettingItem.dataset.removeSettingItem; const index = Number(removeSettingItem.dataset.removeIndex); const values = settingListValues(hiddenId).filter((_, itemIndex) => itemIndex !== index); writeSettingList(hiddenId, values); scheduleSettingsAutosave({ immediate: true, section: 'expenses' }); renderSettingListEditors(); return; }
     const closeDayButton = event.target.closest('[data-close-day-modal]');
-    if (closeDayButton || event.target.id === 'day-modal-bg') { closeDayModal(); return; }
+    if (closeDayButton) { closeDayModal(); return; }
     const closeSheetButton = event.target.closest('[data-close-sheet-page]');
     if (closeSheetButton) { closeSheetPage(); return; }
     const menuButton = event.target.closest('#menu-toggle-btn,[data-menu-open]');

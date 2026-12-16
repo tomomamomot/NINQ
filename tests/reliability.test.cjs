@@ -528,3 +528,30 @@ test('entry backdrop clicks and drag releases keep add/edit open until explicit 
     assert.equal(open,false);
   }
 });
+
+test('overlay backgrounds keep dialogs open and explicit controls still dismiss them',()=>{
+  const {run,context}=app();
+  const doc=context.document, get=doc.getElementById.bind(doc);
+  const listeners=[];
+  doc.getElementById=id=>Object.assign(get(id),{addEventListener(){}});
+  doc.addEventListener=(type,fn)=>{if(type==='click') listeners.push(fn);};
+  run('bindEvents()');
+  vm.runInContext(fs.readFileSync('navigation-controls.js','utf8'),context);
+  for(const [id,button] of [
+    ['day-modal-bg','[data-close-day-modal]'],
+    ['expense-quick-edit-bg','[data-expense-quick-cancel]'],
+    ['date-picker-bg','[data-date-picker-cancel]'],
+    ['ninq-menu-scrim','[data-ninq-menu-close]']
+  ]){
+    let open=true;
+    get(id).classList.remove=name=>{if(name==='open') open=false;};
+    const click=(targetId,selector)=>{
+      const target={id:targetId,closest:s=>s===selector?target:null,matches:s=>s===selector};
+      for(const fn of listeners) fn({target,preventDefault(){},stopPropagation(){}});
+    };
+    click(id,null);
+    assert.equal(open,true,id);
+    click('',button);
+    assert.equal(open,false,button);
+  }
+});
