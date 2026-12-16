@@ -1,0 +1,27 @@
+#cal-mode{display:grid;grid-template-columns:1fr 1fr;background:#edf2f7;padding:4px;gap:4px;border-radius:13px}
+#cal-mode button{border:0;background:transparent;color:#52647a;min-height:44px;font-size:16px;font-weight:800;border-radius:10px}
+#cal-mode button[aria-pressed=true]{background:#182439;color:#fff;box-shadow:0 2px 5px #22335421}
+#cal-mode button:focus-visible,#cal-link button:focus-visible{outline:3px solid #1395d4}
+#cal-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cal-options .field{min-width:0;margin-bottom:2px}
+#cal-options input{font-size:16px;min-width:0;max-width:100%;padding-inline:8px}
+#cal-options button{font-size:15px;padding-inline:4px}
+#cal-explain,#cal-progress,#cal-link{font-size:13px;font-weight:600;line-height:1.6;overflow-wrap:anywhere;color:#4a5c71;margin:10px 0}
+#cal-progress:not(:empty){background:#edf8fd;color:#125774;padding:9px 12px;border-radius:10px}
+#cal-progress[data-error=yes]:not(:empty){background:#fff1df;color:#893b14}
+#cal-link{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#cal-link button{background:white;border:1px solid #cedbe6;border-radius:9px;min-height:40px;color:#165677;font-weight:700}
+#cal-link button[hidden]{display:none}
+#cal-account{flex:1;min-width:110px}
+
+#sc-cal .month-nav #cal-quick{width:auto;min-width:48px;font-weight:750;font-size:14px;padding-inline:8px;color:#13658a;background:#e3f6ff}
+#sc-cal .month-nav #cal-quick[data-alert=yes]{background:#ffedd0;color:#894309}
+#sc-cal .month-nav #cal-quick[hidden]{display:none}
+@media(max-width:410px){
+  #sc-cal .month-nav:has(#cal-quick:not([hidden])){gap:3px;padding-inline:8px}
+  #sc-cal .month-nav:has(#cal-quick:not([hidden])) .month-label{font-size:clamp(16px,5.2vw,21px);letter-spacing:0}
+  #sc-cal .month-nav:has(#cal-quick:not([hidden])) #today-btn{width:44px;margin:0}
+  #sc-cal .month-nav #cal-quick{min-width:41px;padding-inline:5px}
+}
+
+.cal-trial-tag{display:inline-block;background:#e1f5fd;color:#105979;padding:3px 6px;border-radius:7px;font-size:12px}
