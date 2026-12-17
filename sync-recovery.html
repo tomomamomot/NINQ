@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png?v=34">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=34">
   <link rel="stylesheet" href="styles.css?v=104">
-  <link rel="stylesheet" href="ui.css?v=4" media="screen">
+  <link rel="stylesheet" href="ui.css?v=5" media="screen">
 </head>
 <body class="account-loading">
 <section id="account-startup" role="status" aria-live="polite"><strong>NINQ</strong><h1>データを確認中</h1><p id="account-startup-message">ログイン状態を確認しています。</p><button id="account-startup-retry" type="button" hidden>再読み込み</button></section>
@@ -40,6 +40,7 @@
   </div>
   <div class="month-nav">
     <span class="month-label" id="cal-mnav" aria-live="polite"></span>
+    <button id="cal-quick" type="button" hidden>同期</button>
     <button id="today-btn" type="button">今日</button>
     <button id="prev-month-btn" aria-label="前月"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button id="next-month-btn" aria-label="次月"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -229,16 +230,26 @@
     <div class="sync-section">
       <div class="sync-section-head">
         <div>
-          <div class="sync-section-title">Googleカレンダー出力</div>
-          <div class="sync-section-sub">予定をカレンダーに入れる</div>
+          <div class="sync-section-title">Googleカレンダー同期</div>
+          <div class="sync-section-sub">NINQ → Googleカレンダー（自分の予定）</div>
         </div>
         <span id="calendar-export-count">0件</span>
       </div>
-      <div class="sync-actions two">
-        <div class="field"><label>開始月</label><input id="google-export-start" class="st-input" type="month"></div>
-        <div class="field"><label>終了月</label><input id="google-export-end" class="st-input" type="month"></div>
-        <button class="btn-primary" type="button" id="google-export-range-btn">選択期間をGoogle登録</button>
+      <div id="cal-mode" role="group" aria-label="同期方法">
+        <button type="button" id="cal-manual" aria-pressed="true">手動同期</button>
+        <button type="button" id="cal-auto" aria-pressed="false">自動同期</button>
+      </div>
+      <p id="cal-explain"></p>
+      <div class="sync-actions two" id="cal-options">
+        <div class="field"><label for="google-export-start">開始月</label><input id="google-export-start" class="st-input" type="month"></div>
+        <div class="field"><label for="google-export-end">終了月</label><input id="google-export-end" class="st-input" type="month"></div>
+        <button class="btn-primary" type="button" id="google-export-range-btn">今すぐ同期</button>
         <button class="btn-secondary" type="button" id="google-open-selected-day-btn">選択日を開く</button>
+      </div>
+      <p id="cal-progress" role="status" aria-live="polite"></p>
+      <div id="cal-link">
+        <span id="cal-account"></span>
+        <button id="cal-disconnect" type="button" hidden>接続を解除</button>
       </div>
     </div>
 
@@ -317,9 +328,9 @@
   <section id="safety-sync" class="safety-panel hidden"></section>
   <script src="cloud-format.js?v=1"></script>
   <script src="data-core.js?v=5"></script>
-  <script src="app.js?v=179"></script>
+  <script src="app.js?v=180"></script>
   <script src="recovery-store.js?v=1"></script>
-  <script src="safety-ui.js?v=15"></script>
+  <script src="safety-ui.js?v=16"></script>
   <script type="module" src="firebase-sync.js?v=8"></script>
   <script src="brand.js?v=36"></script>
   <script src="calendar-layout.js?v=30"></script>
@@ -327,6 +338,9 @@
   <script src="calendar-connections.js?v=54"></script>
   <script src="navigation-controls.js?v=45"></script>
   <script src="settings-polish.js?v=4"></script>
+  <script src="calendar-engine.js?v=1"></script>
+  <script src="calendar-plan.js?v=1"></script>
+  <script src="calendar-mode.js?v=2"></script>
 <dialog id="invoice-delete-dialog" aria-labelledby="invoice-delete-title"><h2 id="invoice-delete-title">この控えを削除しますか？</h2><p id="invoice-delete-description"></p><p>カレンダーの予定は残ります。削除前の控えは復旧用コピーに残します。</p><div><button data-invoice-delete-cancel>キャンセル</button><button data-invoice-delete-confirm>この控えを削除する</button></div></dialog>
 </body>
 </html>

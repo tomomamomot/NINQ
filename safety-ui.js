@@ -38,6 +38,7 @@ function activateAccount(user) {
   settingsAutosaveTimer = null; settingsAutosaveSections.clear();
   firebaseSyncInFlight = false; firebaseSyncQueued = false; driveSyncInFlight = false; driveSyncQueued = false;
   googleAccessTokens.clear();
+  window.NinqCalendar?.reset();
   firebaseUser = user; activeOwner = owner; accountReady = true; storageFailure = ''; cloudIssue = ''; cloudIssueWasLocal = false;
   state = loadState(); localRevision = 0;
   selectedInvoiceId = ''; invoiceRevisionDraft = null; pendingBackup = null; setBackupOperationStatus('');
@@ -51,6 +52,7 @@ function activateAccount(user) {
   if (user) { state.settings.googleSyncEnabled = true; saveState(); }
   renderAll();
   finishAccountStartup();
+  window.NinqCalendar?.start();
   if (user) syncFirebaseCloud({auto:true, reason:'startup'});
 }
 async function safeSyncCloud({auto = false, reason = ''} = {}) {

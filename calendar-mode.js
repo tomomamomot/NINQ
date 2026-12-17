@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id);
   const engine=window.NinqCalendarEngine;
   const scope=GOOGLE_CALENDAR_SCOPE+' openid email';
-  const key=()=>scopedKey('ninq-calendar-preference-v1');
+  const key=()=>scopedKey('ninq-calendar-mode-v1');
   const range=()=>({first:$('google-export-start').value,last:$('google-export-end').value});
   const clientId=()=>$('google-client-id').value.trim()||state.settings.googleClientId;
   let pref={},session=null,epoch=0,busy=false,timer,expiry,dirty=false,last='',cancel=0;
@@ -56,8 +56,14 @@
   }
   function start(){
     try{
-      pref=JSON.parse(localStorage.getItem(key())||'{}')||{};
-      if(pref.auto&&(!pref.sub||pref.client!==clientId()))pref={};
+      const saved=localStorage.getItem(key());
+      pref=JSON.parse(saved||'{}')||{};
+      // Reuse just the account hint from the trial. Production starts in manual mode.
+      if(!saved){
+        const trial=JSON.parse(localStorage.getItem(scopedKey('ninq-calendar-preference-v1'))||'{}');
+        if(trial?.sub&&trial.client===clientId())remember({sub:trial.sub,email:trial.email,client:trial.client,auto:false});
+      }
+      if(pref.auto!==true||!pref.sub||!pref.range||pref.client!==clientId())pref.auto=false;
       if(pref.auto)restoreRange(pref.range);
     }catch{pref={};}
     if(pref.sub&&clientId()&&online())loadGoogleIdentity().catch(()=>{});
@@ -171,6 +177,12 @@
     setTimeout(render,2200);
   };
   window.addEventListener('online',saved);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible'&&accountReady&&pref.auto&&!busy){
+      if(!ready())show('「再接続」を押すと未反映分を同期します。',true);
+      else saved();
+    }
+  });
   window.addEventListener('storage',e=>{
     if(e.key===key()&&e.newValue!==JSON.stringify(pref)){reset();renderSyncScreen();start();}
   });

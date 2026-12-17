@@ -6,8 +6,8 @@ const LEGACY_STORE_KEYS = [['s', 'hokunin3'].join(''), ['g', 'enba-box-v2'].join
 const DRIVE_SYNC_FILE = 'ninq-sync.json';
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const APP_VERSION = 'v2026.12.16-2';
-const APP_RELEASE_DATE = '2026/12/16';
+const APP_VERSION = 'v2026.12.17-1';
+const APP_RELEASE_DATE = '2026/12/17';
 const FIREBASE_POLL_INTERVAL_MS = 45000;
 const RECEIPT_REMOVAL_AT = '2026-07-18T00:00:00.000Z';
 const DEFAULT_EXPENSE_ITEMS = ['交通費', '駐車場代', '宿泊費', 'ガソリン代', '資材代', 'その他'];
@@ -256,11 +256,13 @@ function saveState(nextState = state) {
   try {
     localStorage.setItem(scopedKey(STORE_KEY), JSON.stringify(normalizeState(nextState)));
     storageFailure = ''; localRevision++;
-    renderSaveStatus(); return true;
+    renderSaveStatus();
   } catch (error) {
     storageFailure = '未保存：端末の保存容量または保存権限を確認してください';
     renderSaveStatus(); return false;
   }
+  window.NinqCalendar?.saved();
+  return true;
 }
 function saveRecovery(reason, value = state) {
   const key = scopedKey(`ninq-recovery-${Date.now()}-${crypto.randomUUID()}`);
@@ -1728,9 +1730,10 @@ function syncStatusText() {
 function renderSyncScreen() {
   renderSafetySync();
   const month = monthEntries();
+  window.NinqCalendar?.render();
   const sub = document.getElementById('sync-sub'); if (sub) sub.textContent = '出力と引き継ぎ';
   const syncTopTitle = document.querySelector('#sc-sync .topbar-title'); if (syncTopTitle) syncTopTitle.textContent = '同期・連携';
-  if (sub) sub.textContent = firebaseUser ? '自動同期中' : '初回ログインのみ';
+  if (sub) sub.textContent = 'カレンダー・クラウド';
   const calendarSection = document.querySelector('#sc-sync .sync-section:nth-of-type(1)');
   const cloudSection = document.querySelector('#sc-sync .sync-section:nth-of-type(2)');
   if (cloudSection) {
@@ -2207,7 +2210,7 @@ function loadGoogleIdentity() {
     script.defer = true;
     script.dataset.googleIdentity = 'true';
     script.onload = resolve;
-    script.onerror = () => reject(new Error('Googleログインの読み込みに失敗しました'));
+    script.onerror = () => { script.remove(); reject(new Error('Googleログインの読み込みに失敗しました')); };
     document.head.appendChild(script);
   });
 }
@@ -2253,7 +2256,6 @@ async function getGoogleToken(scope, prompt = 'select_account', serviceLabel = '
   });
 }
 function getDriveToken(prompt = 'select_account') { return getGoogleToken(GOOGLE_DRIVE_SCOPE, prompt, 'Google Drive'); }
-function getCalendarToken(prompt = 'select_account') { return getGoogleToken(GOOGLE_CALENDAR_SCOPE, prompt, 'Googleカレンダー'); }
 async function driveFetch(url, options = {}) {
   const token = googleAccessToken(GOOGLE_DRIVE_SCOPE) || await getDriveToken(driveAuthPrompt);
   const response = await fetch(url, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } });
@@ -2263,23 +2265,6 @@ async function driveFetch(url, options = {}) {
   }
   if (!response.ok) throw new Error(await response.text() || `Google Driveエラー ${response.status}`);
   return response;
-}
-async function calendarFetch(url, options = {}) {
-  const token = googleAccessToken(GOOGLE_CALENDAR_SCOPE) || await getCalendarToken('select_account');
-  const response = await fetch(url, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } });
-  if (response.status === 401) {
-    clearGoogleAccessToken(GOOGLE_CALENDAR_SCOPE);
-    throw new Error('Googleカレンダーへの再接続が必要です。もう一度「選択期間をGoogle登録」を押してアカウントを選択してください');
-  }
-  return response;
-}
-async function googleErrorText(response, fallback) {
-  try {
-    const data = await response.json();
-    return data?.error?.message || fallback;
-  } catch (error) {
-    return await response.text() || fallback;
-  }
 }
 async function findDriveSyncFile() {
   const params = new URLSearchParams({
@@ -2626,192 +2611,6 @@ function calendarExportTitle(group) {
 function calendarExportColor(group) {
   return group.entries[0]?.shift === 'night' ? '#5B4BC4' : '#FFD45A';
 }
-function calendarExportColorId(group) {
-  return group.entries[0]?.shift === 'night' ? '9' : '5';
-}
-function base32HexHash(text) {
-  let hash = 2166136261;
-  String(text).split('').forEach((char) => {
-    hash ^= char.charCodeAt(0);
-    hash = Math.imul(hash, 16777619) >>> 0;
-  });
-  const alphabet = '0123456789abcdefghijklmnopqrstuv';
-  let out = '';
-  do {
-    out = alphabet[hash & 31] + out;
-    hash >>>= 5;
-  } while (hash);
-  return out.padStart(7, '0');
-}
-function calendarGroupSourceMarker(group) {
-  const rangeIds = [...new Set(group.entries.map((entry) => String(entry.rangeGroupId || '').trim()).filter(Boolean))];
-  const source = rangeIds.length === 1
-    ? `range:${rangeIds[0]}`
-    : `entries:${group.entries.map((entry) => entry.id).sort().join('|')}`;
-  return `g${base32HexHash(source)}${base32HexHash(source.split('').reverse().join(''))}`;
-}
-function calendarGroupLogicalMarker(group) {
-  const source = calendarExportKey(group.entries[0]);
-  return `k${base32HexHash(source)}${base32HexHash(source.split('').reverse().join(''))}`;
-}
-function calendarEventId(group) {
-  const raw = [group.start, group.end, calendarExportKey(group.entries[0]), group.entries.map((entry) => entry.id).join('|')].join('|');
-  return `ninq${base32HexHash(raw)}${base32HexHash(raw.split('').reverse().join(''))}`;
-}
-function calendarEventBody(group) {
-  const endDate = fromYmd(group.end); endDate.setDate(endDate.getDate() + 1);
-  return {
-    summary: calendarExportTitle(group),
-    description: calendarGroupDescription(group),
-    start: { date: group.start },
-    end: { date: toYmd(endDate) },
-    colorId: calendarExportColorId(group),
-    extendedProperties: { private: {
-      app: 'NINQ',
-      ninqType: 'self',
-      ninqRange: `${group.start}_${group.end}`,
-      ninqGroup: calendarGroupSourceMarker(group),
-      ninqKey: calendarGroupLogicalMarker(group),
-    } },
-  };
-}
-function calendarGroupEndExclusive(group) {
-  const endDate = fromYmd(group.end);
-  endDate.setDate(endDate.getDate() + 1);
-  return toYmd(endDate);
-}
-function isSameGoogleCalendarEvent(event, group) {
-  return isNinqGoogleCalendarEvent(event)
-    && event?.summary === calendarExportTitle(group)
-    && event?.start?.date === group.start
-    && event?.end?.date === calendarGroupEndExclusive(group);
-}
-function isNinqGoogleCalendarEvent(event) {
-  return event?.extendedProperties?.private?.app === 'NINQ' || String(event?.id || '').startsWith('ninq');
-}
-function calendarRangeEndExclusive(end) {
-  const date = fromYmd(end);
-  date.setDate(date.getDate() + 1);
-  return toYmd(date);
-}
-async function listNinqGoogleCalendarEvents(calendarId, start, end) {
-  const encodedCalendarId = encodeURIComponent(calendarId || 'primary');
-  const events = [];
-  let pageToken = '';
-  do {
-    const params = new URLSearchParams({
-      singleEvents: 'true',
-      maxResults: '2500',
-      timeMin: `${start}T00:00:00+09:00`,
-      timeMax: `${calendarRangeEndExclusive(end)}T00:00:00+09:00`,
-      privateExtendedProperty: 'app=NINQ',
-      fields: 'nextPageToken,items(id,summary,description,start,end,extendedProperties)',
-    });
-    if (pageToken) params.set('pageToken', pageToken);
-    const response = await calendarFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodedCalendarId}/events?${params.toString()}`);
-    if (!response.ok) throw new Error(await googleErrorText(response, `Googleカレンダー確認エラー ${response.status}`));
-    const data = await response.json();
-    events.push(...(data.items || []).filter(isNinqGoogleCalendarEvent));
-    pageToken = data.nextPageToken || '';
-  } while (pageToken);
-  return events;
-}
-function googleCalendarEventOverlapsRange(event, start, end) {
-  return !!event?.start?.date && !!event?.end?.date
-    && event.start.date < calendarRangeEndExclusive(end)
-    && event.end.date > start;
-}
-function googleCalendarEventOverlapsGroup(event, group) {
-  return !!event?.start?.date && !!event?.end?.date
-    && event.start.date < calendarGroupEndExclusive(group)
-    && event.end.date > group.start;
-}
-function calendarDescriptionFingerprint(value) {
-  return String(value || '').replace(/\n期間:.*$/u, '').trim();
-}
-function googleCalendarEventMatchScore(event, group) {
-  if (!isNinqGoogleCalendarEvent(event)) return -1;
-  const privateProps = event?.extendedProperties?.private || {};
-  if (privateProps.ninqGroup && privateProps.ninqGroup === calendarGroupSourceMarker(group)) return 500;
-  if (isSameGoogleCalendarEvent(event, group)) return 400;
-  if (!googleCalendarEventOverlapsGroup(event, group)) return -1;
-  if (privateProps.ninqKey && privateProps.ninqKey === calendarGroupLogicalMarker(group)) return 300;
-  if (event?.summary === calendarExportTitle(group)
-    && calendarDescriptionFingerprint(event?.description) === calendarDescriptionFingerprint(calendarDescription(group.entries[0]))) return 200;
-  return -1;
-}
-function reconcileNinqGoogleCalendarEvents(events, groups, start, end) {
-  const remaining = events.filter((event) => googleCalendarEventOverlapsRange(event, start, end));
-  const assignments = new Map();
-  groups.forEach((group) => {
-    let bestIndex = -1;
-    let bestScore = -1;
-    remaining.forEach((event, index) => {
-      const score = googleCalendarEventMatchScore(event, group);
-      if (score > bestScore) { bestIndex = index; bestScore = score; }
-    });
-    if (bestIndex < 0) return;
-    assignments.set(group, remaining[bestIndex]);
-    remaining.splice(bestIndex, 1);
-  });
-  const duplicates = [];
-  const stale = [];
-  remaining.forEach((event) => {
-    const duplicate = groups.some((group) => googleCalendarEventMatchScore(event, group) >= 200);
-    (duplicate ? duplicates : stale).push(event);
-  });
-  return { assignments, duplicates, stale };
-}
-async function deleteGoogleCalendarEvent(calendarId, eventId) {
-  const encodedCalendarId = encodeURIComponent(calendarId || 'primary');
-  const response = await calendarFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodedCalendarId}/events/${encodeURIComponent(eventId)}`, { method: 'DELETE' });
-  if (!response.ok && response.status !== 404) throw new Error(await googleErrorText(response, `Googleカレンダー削除エラー ${response.status}`));
-}
-async function findExistingGoogleCalendarEvent(calendarId, group) {
-  const encodedCalendarId = encodeURIComponent(calendarId || 'primary');
-  const params = new URLSearchParams({
-    singleEvents: 'true',
-    maxResults: '20',
-    timeMin: `${group.start}T00:00:00+09:00`,
-    timeMax: `${calendarGroupEndExclusive(group)}T00:00:00+09:00`,
-    q: calendarExportTitle(group),
-    fields: 'items(id,summary,start,end,extendedProperties)',
-  });
-  const response = await calendarFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodedCalendarId}/events?${params.toString()}`);
-  if (!response.ok) throw new Error(await googleErrorText(response, `Googleカレンダー確認エラー ${response.status}`));
-  const data = await response.json();
-  return (data.items || []).find((event) => isSameGoogleCalendarEvent(event, group)) || null;
-}
-async function updateGoogleCalendarEvent(calendarId, eventId, group) {
-  const encodedCalendarId = encodeURIComponent(calendarId || 'primary');
-  const response = await calendarFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodedCalendarId}/events/${encodeURIComponent(eventId)}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-    body: JSON.stringify(calendarEventBody(group)),
-  });
-  if (!response.ok) throw new Error(await googleErrorText(response, `Googleカレンダー更新エラー ${response.status}`));
-  await response.json();
-  return 'updated';
-}
-async function upsertGoogleCalendarEvent(calendarId, group, assignedEvent = null) {
-  const eventId = calendarEventId(group);
-  const encodedCalendarId = encodeURIComponent(calendarId || 'primary');
-  if (assignedEvent?.id) return updateGoogleCalendarEvent(calendarId, assignedEvent.id, group);
-  const existing = await findExistingGoogleCalendarEvent(calendarId, group);
-  if (existing) return updateGoogleCalendarEvent(calendarId, existing.id, group);
-  const insertBody = { ...calendarEventBody(group), id: eventId };
-  let response = await calendarFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodedCalendarId}/events`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-    body: JSON.stringify(insertBody),
-  });
-  if (response.status === 409) {
-    return updateGoogleCalendarEvent(calendarId, eventId, group);
-  }
-  if (!response.ok) throw new Error(await googleErrorText(response, `Googleカレンダー登録エラー ${response.status}`));
-  await response.json();
-  return 'created';
-}
 function googleCalendarUrl(entry) {
   const group = calendarExportGroups(state.entries).find((item) => item.entries.some((groupEntry) => groupEntry.id === entry.id)) || { start: entry.date, end: entry.date, entries: [entry] };
   const endDate = fromYmd(group.end); endDate.setDate(endDate.getDate() + 1);
@@ -2849,55 +2648,9 @@ function calendarRangeValues() {
   };
 }
 async function exportRangeCalendarIcs() {
-  const { start, end, startMonth, endMonth } = calendarRangeValues();
-  if (!start || !end) { setSyncLog('開始月と終了月を選んでください'); return false; }
-  if (end < start) { setSyncLog('終了月は開始月以降にしてください'); return false; }
-  const groups = calendarRangeGroups(start, end);
-  try {
-    saveGoogleSettings({ feedback: false, render: false, touch: false });
-    await getCalendarToken('select_account');
-    const calendarId = state.settings.googleCalendarId || 'primary';
-    setSyncLog('Googleカレンダー上のNINQ予定を確認中です...');
-    const googleEvents = await listNinqGoogleCalendarEvents(calendarId, start, end);
-    const reconciliation = reconcileNinqGoogleCalendarEvents(googleEvents, groups, start, end);
-    const staleEvents = reconciliation.stale;
-    const result = { created: 0, updated: 0, deleted: 0, cleaned: 0, kept: 0 };
-    if (reconciliation.duplicates.length) {
-      setSyncLog(`${reconciliation.duplicates.length}件の重複したNINQ予定を整理中です...`);
-      for (const event of reconciliation.duplicates) {
-        await deleteGoogleCalendarEvent(calendarId, event.id);
-        result.deleted += 1;
-        result.cleaned += 1;
-      }
-    }
-    if (staleEvents.length) {
-      const shouldDelete = confirm(`NINQで削除・変更されたGoogleカレンダー予定が${staleEvents.length}件あります。Googleカレンダーからも削除しますか？\n\nGoogle側で手入力した予定は削除されません。`);
-      if (shouldDelete) {
-        setSyncLog(`${staleEvents.length}件の不要なNINQ予定をGoogleカレンダーから削除中です...`);
-        for (const event of staleEvents) {
-          await deleteGoogleCalendarEvent(calendarId, event.id);
-          result.deleted += 1;
-        }
-      } else {
-        result.kept = staleEvents.length;
-      }
-    }
-    setSyncLog(`${groups.length}件をGoogleカレンダーへ登録・更新中です...`);
-    for (const group of groups) {
-      const status = await upsertGoogleCalendarEvent(calendarId, group, reconciliation.assignments.get(group));
-      if (status === 'created') result.created += 1;
-      else result.updated += 1;
-    }
-    const keptText = result.kept ? ` / 削除せず残した予定${result.kept}件` : '';
-    const cleanedText = result.cleaned ? ` / 重複整理${result.cleaned}件` : '';
-    const removedText = result.deleted > result.cleaned ? ` / 削除${result.deleted - result.cleaned}件` : '';
-    setSyncLog(`${monthLabel(startMonth)}〜${monthLabel(endMonth)}をGoogleカレンダーへ反映しました。新規${result.created}件 / 更新${result.updated}件${cleanedText}${removedText}${keptText}`);
-    renderSyncScreen();
-    return true;
-  } catch (error) {
-    setSyncLog(error.message || 'Googleカレンダー登録に失敗しました');
-    return false;
-  }
+  if (window.NinqCalendar) return window.NinqCalendar.sync();
+  setSyncLog('カレンダーの読み込みに失敗しました。再読み込みしてください');
+  return false;
 }
 function openSelectedDayGoogleCalendar() {
   const entries = dayEntries(selectedDate).filter((entry) => entry.type === 'self');

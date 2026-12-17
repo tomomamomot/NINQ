@@ -447,16 +447,12 @@ test('saving with an old Calendar auto-sync preference never requests Google Cal
  assert.doesNotMatch(fs.readFileSync('index.html','utf8'),/id="google-calendar-auto-sync"/);
 });
 
-test('the manual Google Calendar button keeps its month range and requests authorization only on demand',async()=>{
+test('calendar button dispatches only on request and does not silently use legacy authorization',async()=>{
  const {run}=app();
- run(`document.getElementById('google-export-start').value='2026-09';document.getElementById('google-export-end').value='2026-10';window.calls=[];
- getCalendarToken=async(prompt)=>{window.calls.push(['auth',prompt]);return 'mock-token';};
- listNinqGoogleCalendarEvents=async(...args)=>{window.calls.push(['list',...args]);return [];};
- upsertGoogleCalendarEvent=async(calendarId,group)=>{window.calls.push(['upsert',calendarId,group.start]);return 'created';};`);
+ run('window.calls=0;window.NinqCalendar={sync(){window.calls++;return true;}};');
+ assert.equal(run('window.calls'),0);
  assert.equal(await run('exportRangeCalendarIcs()'),true);
- assert.deepEqual(JSON.parse(run('JSON.stringify(window.calls)')),[
-  ['auth','select_account'],['list','primary','2026-09-01','2026-10-31'],['upsert','primary','2026-09-06']
- ]);
+ assert.equal(run('window.calls'),1);
  assert.match(fs.readFileSync('app.js','utf8'),/getElementById\('google-export-range-btn'\)\?\.addEventListener\('click', exportRangeCalendarIcs\)/);
 });
 
