@@ -70,7 +70,9 @@ button { touch-action:manipulation }
 #home-storage-status[data-status="attention"] { color:#98331c;background:#fff2e9;padding:7px 10px;border-radius:8px;text-align:left;width:100%;font-size:13px }
 #home-storage-status[data-status="attention"]::before {background:#d24823}
 #sc-cal #cal-grid {
-  --date-area:max(35px,var(--cal-date-size) + 14px);
+  --base-date-area:max(35px,var(--cal-date-size) + 14px);
+  --date-area:var(--base-date-area);
+  --overtime-band:14px;
   --gutter:3px;
   flex:1 0 0;min-height:0;display:grid;gap:0;padding:0;
   border:none;grid-template-columns:repeat(7,minmax(0,1fr));touch-action:pan-y;
@@ -92,11 +94,13 @@ button { touch-action:manipulation }
   width:max(27px,var(--cal-date-size) + 7px);height:max(27px,var(--cal-date-size) + 7px);margin:0;
   font-size:var(--cal-date-size);font-weight:650;color:#24334a
 }
-/* Separate narrow badge fits even on a seven-column phone calendar. */
-#sc-cal #cal-grid.has-overtime {--date-area:max(48px,calc(var(--cal-date-size) + 27px))}
-#sc-cal #cal-grid .cal-overtime {position:absolute;top:calc(var(--date-area) - 14px);left:0;right:0;
-  margin:auto;width:max-content;max-width:100%;padding:0 2px;line-height:1.15;font-size:10px;
-  font-weight:750;color:#8b4a0f;background:#fff0d7;border-radius:3px;white-space:nowrap;pointer-events:none}
+/* Overtime uses its own right-aligned strip below the date, never the event lanes. */
+#sc-cal #cal-grid.has-overtime:not(.week-overtime-layout),
+#sc-cal #cal-grid .overtime-week {--date-area:calc(var(--base-date-area) + var(--overtime-band))}
+#sc-cal #cal-grid .cal-overtime {position:absolute;top:calc(var(--date-area) - var(--overtime-band));right:3px;
+  display:block;box-sizing:border-box;width:max-content;max-width:calc(100% - 6px);height:12px;padding:0 3px;
+  line-height:12px;font-size:10px;font-weight:750;letter-spacing:0;color:#8c2758;background:#fce7f0;
+  border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 #sc-cal #cal-grid .sat .dn {color:var(--sat)}
 #sc-cal #cal-grid :is(.sun,.holiday) .dn {color:var(--sun)}
 #sc-cal #cal-grid .other .dn {color:#98a6b7}
@@ -284,7 +288,7 @@ button { touch-action:manipulation }
 #sc-cal.summary-expanded .sl {font-size:12px}
 #sc-cal.summary-expanded .sum-card:nth-child(3) .sl {font-size:clamp(10px,3.1vw,12px)}
 @media(max-height:740px) {
-  #sc-cal #cal-grid {--date-area:max(31px,var(--cal-date-size) + 11px)}
+  #sc-cal #cal-grid {--base-date-area:max(31px,var(--cal-date-size) + 11px)}
   #sc-cal #cal-grid .dn {top:2px}
   #sc-cal .month-nav {padding-block:5px}
   #sc-cal .calendar-info {padding-block:1px 6px}
@@ -307,7 +311,7 @@ button { touch-action:manipulation }
 }
 #desktop-sheet-panel .desktop-sheet-site.night .desktop-sheet-input:focus {color:var(--accent)}
 @media(max-height:660px){
-  body[data-ui-size="1"] #sc-cal #cal-grid {--date-area:30px;--cal-slot-height:17px}
+  body[data-ui-size="1"] #sc-cal #cal-grid {--base-date-area:max(30px,var(--cal-date-size) + 9px);--cal-slot-height:17px}
   #sc-cal .calendar-info {padding-bottom:3px}
 }
 
