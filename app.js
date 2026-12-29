@@ -6,8 +6,8 @@ const LEGACY_STORE_KEYS = [['s', 'hokunin3'].join(''), ['g', 'enba-box-v2'].join
 const DRIVE_SYNC_FILE = 'ninq-sync.json';
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const APP_VERSION = 'v2026.12.17-1';
-const APP_RELEASE_DATE = '2026/12/17';
+const APP_VERSION = 'v2026.12.29-1';
+const APP_RELEASE_DATE = '2026/12/29';
 const FIREBASE_POLL_INTERVAL_MS = 45000;
 const RECEIPT_REMOVAL_AT = '2026-07-18T00:00:00.000Z';
 const DEFAULT_EXPENSE_ITEMS = ['交通費', '駐車場代', '宿泊費', 'ガソリン代', '資材代', 'その他'];
@@ -771,10 +771,26 @@ function showSaveFeedback(message) {
 }
 function monthEntries() { const key = monthKey(cursor); return state.entries.filter((entry) => monthKey(entry.date) === key).sort((a, b) => a.date.localeCompare(b.date)); }
 function dayEntries(ymd) { return state.entries.filter((entry) => entry.date === ymd).sort((a, b) => a.createdAt.localeCompare(b.createdAt)); }
+// Existing nonzero rates are preserved; issued invoices use their saved snapshot.
+function resolvedOvertimeRate(entry) {
+  if (!entry || entry.billingType === 'contract') return 0;
+  const saved = num(entry.otRate);
+  if (saved || invoiceRenderContext) return saved;
+  const preset = companyPresetByName(entry.company) || companyPresetByAnyName(entry.company);
+  return num(preset?.otRate);
+}
+function withResolvedOvertimeRate(entry) {
+  if (entry?.billingType === 'contract' || num(entry?.otHours) <= 0 || num(entry?.otRate)) return entry;
+  return { ...entry, otRate: resolvedOvertimeRate(entry) };
+}
+function calendarOvertimeBadge(items) {
+  const hours = sumBy(items.filter(entry => entry.billingType !== 'contract'), entry => Math.max(0, num(entry.otHours)));
+  return hours > 0 ? `<span class="cal-overtime" aria-label="残業${qtyLabel(hours)}時間" title="残業 ${qtyLabel(hours)}時間">残${qtyLabel(hours)}</span>` : '';
+}
 function calcEntry(entry) {
   const isContract = entry?.billingType === 'contract';
   const contractAnchor = isContract && isContractBillingAnchor(entry);
-  const qty = isContract ? 0 : qtyValue(entry.qty), unitRate = isContract ? 0 : num(entry.unitRate), otHours = isContract ? 0 : num(entry.otHours), otRate = isContract || !otHours ? 0 : num(entry.otRate);
+  const qty = isContract ? 0 : qtyValue(entry.qty), unitRate = isContract ? 0 : num(entry.unitRate), otHours = isContract ? 0 : num(entry.otHours), otRate = isContract || !otHours ? 0 : resolvedOvertimeRate(entry);
   const labor = qty * unitRate, overtime = otHours * otRate;
   const contractAmount = contractAnchor ? num(entry.contractAmount) : 0;
   const expenses = Object.values(entry.expenses || {}).reduce((sum, value) => sum + num(value), 0);
@@ -911,6 +927,7 @@ function renderCalendar() {
   const monthStart = startOfMonth(cursor), startDay = monthStart.getDay();
   const firstCell = new Date(monthStart); firstCell.setDate(firstCell.getDate() - startDay);
   const rows = ['日', '月', '火', '水', '木', '金', '土'].map((label) => `<div class="cal-dow">${label}</div>`);
+  let hasOvertime = false;
   for (let i = 0; i < 42; i += 1) {
     const date = new Date(firstCell); date.setDate(firstCell.getDate() + i);
     const ymd = toYmd(date); const items = dayEntries(ymd);
@@ -923,8 +940,11 @@ function renderCalendar() {
     const lines = displayedItems.slice(0, 3).map((entry) => `<div class="${calendarTaskClass(entry, ymd, date.getDay())}">${escapeHtml(companyEventTitle(entry))}</div>`).join('');
     const hiddenCount = Math.max(0, items.length - 3);
     const more = hiddenCount ? `<div class="more-chip" aria-label="ほかに${hiddenCount}件">+${hiddenCount}</div>` : '';
-    rows.push(`<button class="${classes.join(' ')}" data-date="${ymd}"><span class="dn">${date.getDate()}</span><div class="task-stack">${lines}</div>${more}</button>`);
+    const overtime = calendarOvertimeBadge(items);
+    hasOvertime ||= !!overtime;
+    rows.push(`<button class="${classes.join(' ')}" data-date="${ymd}"><span class="dn">${date.getDate()}</span>${overtime}<div class="task-stack">${lines}</div>${more}</button>`);
   }
+  grid.classList.toggle('has-overtime', hasOvertime);
   grid.innerHTML = rows.join('');
   renderSummary();
 }
@@ -1012,7 +1032,7 @@ function desktopSheetRow(entry, date, dayLabel, expenseColumns, rowIndex, dayRow
     ${cell(desktopSheetInput({ field: 'unitRate', value: entry && calc.unitRate ? calc.unitRate : '', extra: 'num', type: 'number' }))}
     ${cell(entry && calc.labor ? yenPlain(calc.labor) : '', 'desktop-sheet-total" data-sheet-total="labor')}
     ${cell(desktopSheetInput({ field: 'otHours', value: entry && calc.otHours ? calc.otHours : '', extra: 'num', type: 'number' }))}
-    ${cell(desktopSheetInput({ field: 'otRate', value: entry && calc.otRate ? calc.otRate : '', extra: 'num', type: 'number' }))}
+    ${cell(desktopSheetInput({ field: 'otRate', value: entry ? rateFieldValue(num(entry.otRate) || (calc.otHours ? calc.otRate : 0)) : '', extra: 'num', type: 'number' }))}
     ${cell(entry && calc.overtime ? yenPlain(calc.overtime) : '', 'desktop-sheet-total" data-sheet-total="overtime')}
     ${expenseColumns.map((item) => cell(desktopSheetInput({ field: 'expense', id: item.id, value: num(expenses[item.id]) || '', extra: 'num', type: 'number' }))).join('')}
     ${cell(entry && calc.subtotal ? yenPlain(calc.subtotal) : '', 'desktop-sheet-total" data-sheet-total="subtotal')}
@@ -1190,7 +1210,10 @@ function saveExpenseQuickEdit() {
   const input = document.getElementById('expense-quick-amount');
   if (!entry || !input) { closeExpenseQuickEdit(); return; }
   const isOvertime = expenseQuickEditTarget.expenseId === DAY_MODAL_OVERTIME_ID;
-  if (isOvertime) entry.otHours = num(input.value);
+  if (isOvertime) {
+    entry.otHours = Math.max(0, num(input.value));
+    if (entry.otHours > 0 && !num(entry.otRate)) entry.otRate = resolvedOvertimeRate(entry);
+  }
   else {
     entry.expenses = { ...(entry.expenses || {}) };
     entry.expenses[expenseQuickEditTarget.expenseId] = num(input.value);
@@ -1923,7 +1946,7 @@ function currentFormSubtotal() {
   const qty = qtyValue(document.getElementById('f-qty')?.value);
   const unitRate = num(document.getElementById('f-rate')?.value);
   const otHours = num(document.getElementById('f-ot-hours')?.value);
-  const otRate = num(document.getElementById('f-ot-rate')?.value);
+  const otRate = resolvedOvertimeRate({ company: normalizeCompanyInputName(document.getElementById('f-company')?.value), otRate: document.getElementById('f-ot-rate')?.value });
   return qty * unitRate + otHours * otRate;
 }
 function updateBillingTypeFields() {
@@ -1989,7 +2012,7 @@ function openModal(type, id = null) {
       <div class="field"><label for="f-company">会社名</label>${companyPickBlock}</div>
       <div class="field"><label for="f-site">現場名</label><input id="f-site" value="${escapeHtml(entry.site)}" placeholder="空欄でも保存できます"></div>
       <div class="field-r2"><div class="field"><label for="f-shift">勤務区分</label><select id="f-shift"><option value="day" ${entry.shift === 'day' ? 'selected' : ''}>日勤</option><option value="night" ${entry.shift === 'night' ? 'selected' : ''}>夜勤</option><option value="trip" ${entry.shift === 'trip' ? 'selected' : ''}>出張</option></select></div><div class="field ${isContract ? 'hidden' : ''}" id="labor-qty-wrap"><label for="f-qty">人工</label><input id="f-qty" type="number" min="0" step="0.5" value="${entry.qty}"></div></div>
-      <div class="${isContract ? 'hidden' : ''}" id="labor-rate-wrap"><div class="field"><label for="f-rate">単価（円）</label><input id="f-rate" type="number" min="0" step="1" value="${rateFieldValue(entry.unitRate)}"></div><details ${num(entry.otHours) || num(entry.otRate) ? 'open' : ''}><summary>残業</summary><div class="field-r2"><div class="field"><label>残業時間</label><input id="f-ot-hours" type="number" min="0" step="0.5" value="${num(entry.otHours) || ''}"></div><div class="field"><label>残業単価</label><input id="f-ot-rate" type="number" min="0" step="1" value="${rateFieldValue(entry.otRate)}"></div></div></details></div>
+      <div class="${isContract ? 'hidden' : ''}" id="labor-rate-wrap"><div class="field"><label for="f-rate">単価（円）</label><input id="f-rate" type="number" min="0" step="1" value="${rateFieldValue(entry.unitRate)}"></div><details ${num(entry.otHours) || num(entry.otRate) ? 'open' : ''}><summary>残業</summary><div class="field-r2"><div class="field"><label>残業時間</label><input id="f-ot-hours" type="number" min="0" step="0.5" value="${num(entry.otHours) || ''}"></div><div class="field"><label>残業単価</label><input id="f-ot-rate" type="number" min="0" step="1" value="${rateFieldValue(resolvedOvertimeRate(entry))}"></div></div></details></div>
       <div class="field ${isContract ? '' : 'hidden'}" id="contract-amount-wrap"><label>請負金額（仕事全体）</label><input id="f-contract-amount" type="number" min="0" step="1" value="${num(entry.contractAmount) || ''}" placeholder="未確定の場合は空欄でも保存できます"><small class="field-note">複数日の場合は最終日に1回だけ売上へ計上します</small></div>
       <details ${Object.values(entry.expenses || {}).some(value => num(value)) ? 'open' : ''}><summary>経費</summary><div class="field-r2">${expenseFields}</div></details>
       <details ${entry.notes ? 'open' : ''}><summary>メモ</summary><div class="field"><textarea id="f-notes" aria-label="メモ" placeholder="注意点やメモ">${escapeHtml(entry.notes)}</textarea></div></details>
@@ -2031,7 +2054,7 @@ function collectEntryForm() {
   const base = {
     type, billingType, contractAmount: billingType === 'contract' ? num(document.getElementById('f-contract-amount')?.value) : 0, shift: document.getElementById('f-shift').value,
     company: normalizeCompanyInputName(document.getElementById('f-company').value), site: document.getElementById('f-site').value.trim(), workerName: document.getElementById('f-worker').value.trim(),
-    qty: billingType === 'contract' ? 0 : num(document.getElementById('f-qty')?.value), unitRate: billingType === 'contract' ? 0 : num(document.getElementById('f-rate')?.value), paymentAmount: type === 'sub' ? num(paymentInput?.value) : 0, paymentAmountSet, otHours: billingType === 'contract' ? 0 : num(document.getElementById('f-ot-hours')?.value), otRate: billingType === 'contract' ? 0 : num(document.getElementById('f-ot-rate')?.value),
+    qty: billingType === 'contract' ? 0 : num(document.getElementById('f-qty')?.value), unitRate: billingType === 'contract' ? 0 : num(document.getElementById('f-rate')?.value), paymentAmount: type === 'sub' ? num(paymentInput?.value) : 0, paymentAmountSet, otHours: billingType === 'contract' ? 0 : num(document.getElementById('f-ot-hours')?.value), otRate: billingType === 'contract' ? 0 : resolvedOvertimeRate({ company: normalizeCompanyInputName(document.getElementById('f-company')?.value), otRate: document.getElementById('f-ot-rate')?.value }),
     expenses: {...(original?.expenses || {})}, notes: document.getElementById('f-notes').value.trim(), invoiceMode: 'with', createdAt, updatedAt: new Date().toISOString()
   };
   document.querySelectorAll('[data-expense-id]').forEach((input) => { base.expenses[input.dataset.expenseId] = num(input.value); });
@@ -2975,7 +2998,7 @@ function desktopSheetEntryFromRow(row, existing = null) {
     qty: value('qty') === '' && !existing ? 1 : qtyValue(value('qty')),
     unitRate: num(value('unitRate')),
     otHours: num(value('otHours')),
-    otRate: num(value('otRate')),
+    otRate: num(value('otRate')) || (num(value('otHours')) > 0 ? resolvedOvertimeRate({company: normalizeCompanyInputName(value('company'))}) : 0),
     expenses,
     invoiceMode: existing?.invoiceMode || 'with',
     createdAt: existing?.createdAt || now,
@@ -3005,6 +3028,8 @@ function saveDesktopSheetRow(row) {
   cursor = startOfMonth(fromYmd(entry.date));
   saveState();
   row.dataset.entryId = entry.id;
+  const rateInput = row.querySelector('[data-sheet-field="otRate"]');
+  if (rateInput && !num(rateInput.value) && num(entry.otRate)) rateInput.value = String(entry.otRate);
   updateDesktopSheetRowTotals(row);
   renderCalendar();
   renderDayEntries();

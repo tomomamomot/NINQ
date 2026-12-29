@@ -402,7 +402,7 @@ function finalizeInvoice() {
   savingInvoice = true;
   try {
   const draft = invoiceRevisionDraft;
-  const entries = draft ? draft.snapshot.entries : entriesForInvoiceCompany();
+  const entries = draft ? draft.snapshot.entries : entriesForInvoiceCompany().map(withResolvedOvertimeRate);
   if (!entries.length) return;
   NinqData.validateBackup({entries,settings:draft?.snapshot.settings || state.settings});
   const invoice = {id:crypto.randomUUID(), issuedAt:new Date().toISOString(), company:draft?.company || selectedCompany,
@@ -527,7 +527,7 @@ function initSafetyUi() {
     }
     if ('revisionRefresh' in data && invoiceRevisionDraft) {
       const draft = invoiceRevisionDraft;
-      draft.snapshot = {settings:clone(state.settings),entries:clone(state.entries.filter(entry => invoiceBillableEntry(entry) && entry.company === draft.company && entry.date >= draft.period.start && entry.date <= draft.period.end))};
+      draft.snapshot = {settings:clone(state.settings),entries:clone(state.entries.filter(entry => invoiceBillableEntry(entry) && entry.company === draft.company && entry.date >= draft.period.start && entry.date <= draft.period.end).map(withResolvedOvertimeRate))};
       draft.totals = withInvoice(draft, () => clone(invoiceTotals(state.entries))); renderInvoiceScreen(); return;
     }
     if (data.expenseArchive || data.expenseMove) {
