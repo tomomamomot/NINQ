@@ -92,6 +92,11 @@ button { touch-action:manipulation }
   width:max(27px,var(--cal-date-size) + 7px);height:max(27px,var(--cal-date-size) + 7px);margin:0;
   font-size:var(--cal-date-size);font-weight:650;color:#24334a
 }
+/* Separate narrow badge fits even on a seven-column phone calendar. */
+#sc-cal #cal-grid.has-overtime {--date-area:max(48px,calc(var(--cal-date-size) + 27px))}
+#sc-cal #cal-grid .cal-overtime {position:absolute;top:calc(var(--date-area) - 14px);left:0;right:0;
+  margin:auto;width:max-content;max-width:100%;padding:0 2px;line-height:1.15;font-size:10px;
+  font-weight:750;color:#8b4a0f;background:#fff0d7;border-radius:3px;white-space:nowrap;pointer-events:none}
 #sc-cal #cal-grid .sat .dn {color:var(--sat)}
 #sc-cal #cal-grid :is(.sun,.holiday) .dn {color:var(--sun)}
 #sc-cal #cal-grid .other .dn {color:#98a6b7}
