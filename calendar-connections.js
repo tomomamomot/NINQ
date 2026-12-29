@@ -168,6 +168,7 @@
     const weeks = Math.ceil((startCol + days) / 7);
     const depths = Array(weeks).fill(1);
     const holidays = new Set();
+    let hasOvertime = false;
     const key = monthKey(monthStart);
     if (grid.dataset.month !== key) {
       grid.parentElement.scrollTop = 0;
@@ -211,7 +212,9 @@
       const hiddenCount = Math.max(0, visibleItems.length - lines.length, items.length - 3);
       const more = hiddenCount ? `<div class="more-chip" aria-label="ほかに${hiddenCount}件">+${hiddenCount}</div>` : '';
       const holidayHtml = holiday ? `<span class="holiday-name">${escapeHtml(holiday)}</span>` : '<span class="holiday-name"></span>';
-      rows.push(`<button class="${classes.join(' ')}" data-date="${ymd}"><span class="dn">${date.getDate()}</span>${holidayHtml}<div class="task-stack">${lines.join('')}</div>${more}</button>`);
+      const overtime = calendarOvertimeBadge(items);
+      hasOvertime ||= !!overtime;
+      rows.push(`<button class="${classes.join(' ')}" data-date="${ymd}"><span class="dn">${date.getDate()}</span>${overtime}${holidayHtml}<div class="task-stack">${lines.join('')}</div>${more}</button>`);
     }
 
     // Keep each week's tracks aligned, including holidays and continuation bands.
@@ -220,6 +223,7 @@
     grid.style.gridTemplateRows = '32px ' + depths.map((depth, week) =>
       `minmax(calc(var(--date-area) + ${holidays.has(week) ? 'var(--holiday-name-size)' : '0px'} + ${depth} * (var(--cal-slot-height) + 3px) + 5px), 1fr)`
     ).join(' ');
+    grid.classList.toggle('has-overtime', hasOvertime);
     grid.innerHTML = rows.join('');
     for (const week of holidays) {
       for (let day = 0; day < 7; day++) {
