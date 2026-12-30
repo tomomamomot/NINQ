@@ -6,7 +6,7 @@ const LEGACY_STORE_KEYS = [['s', 'hokunin3'].join(''), ['g', 'enba-box-v2'].join
 const DRIVE_SYNC_FILE = 'ninq-sync.json';
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const APP_VERSION = 'v2026.12.30-1';
+const APP_VERSION = 'v2026.12.30-2';
 const APP_RELEASE_DATE = '2026/12/29';
 const FIREBASE_POLL_INTERVAL_MS = 45000;
 const RECEIPT_REMOVAL_AT = '2026-07-18T00:00:00.000Z';
@@ -3041,7 +3041,14 @@ function saveDesktopSheetRow(row) {
   updateDesktopSheetFooter();
   scheduleDriveAutoSync();
 }
+// Number inputs can step on a mouse wheel while focused. Release focus without
+// cancelling the event so the browser can scroll the sheet normally.
+function preventDesktopSheetWheelStep(event) {
+  const input = event.target;
+  if (input === document.activeElement && input?.matches?.('#desktop-sheet-panel input.desktop-sheet-input[type="number"]')) input.blur();
+}
 function bindEvents() {
+  document.getElementById('desktop-sheet-panel')?.addEventListener('wheel', preventDesktopSheetWheelStep, { capture: true, passive: true });
   document.querySelectorAll('.nav-item').forEach((button) => button.addEventListener('click', () => { if (activeScreen === 'st') flushSettingsAutosave(); activeScreen = button.dataset.screen; renderAll(); }));
   const salesToggle = document.getElementById('toggle-sales-btn');
   if (salesToggle) salesToggle.addEventListener('click', () => { state.settings.showSales = !state.settings.showSales; markSettingsSections('display'); saveState(); renderAll(); scheduleDriveAutoSync({ message: '表示設定をクラウドへ保存します...' }); });
