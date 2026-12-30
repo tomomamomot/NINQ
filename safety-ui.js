@@ -397,7 +397,7 @@ function addExpenseItem() {
   state.settings.expenseItems = [...allExpenseItems(), {id:crypto.randomUUID(),label:input.value.trim(),archived:false}];
   input.value = ''; markSettingsSections('expenses'); saveState(); renderExpenseEditor(); scheduleFirebaseAutoSync({reason:'save'});
 }
-function finalizeInvoice() {
+async function finalizeInvoice() {
   if (savingInvoice) return;
   savingInvoice = true;
   try {
@@ -412,8 +412,33 @@ function finalizeInvoice() {
   NinqData.validateBackup({entries:[],settings:{},invoices:[invoice]});
   const existing = state.invoices.find(item => NinqData.invoiceContentKey(item) === NinqData.invoiceContentKey(invoice));
   if (existing) { selectedInvoiceId = existing.id; invoiceRevisionDraft = null; renderAll(); return; }
-  const next = {...state, invoices:[...(state.invoices || []),invoice]};
-  if (!saveState(next)) return;
+  const base = state, owner = activeOwner, epoch = accountEpoch, revision = localRevision;
+  const next = {...base, invoices:[...(base.invoices || []),invoice]};
+  if (!saveState(next)) {
+    // A later background sync may recover the current state, but it cannot recover this
+    // not-yet-committed invoice. Retry the exact candidate after verified recovery-copy archival.
+    const baseline = JSON.stringify(base);
+    let recovered = false;
+    if (storageFailure && !storageBlocked && accountReady && !pendingBackup && !movingRecoveryCopies && typeof NinqRecoveryStore !== 'undefined') {
+      movingRecoveryCopies = true;
+      try {
+        await archiveLocalRecoveryCopies(owner, epoch);
+        // Never overwrite another account, a restore, or edits made during the async retry.
+        if (activeOwner === owner && accountEpoch === epoch && accountReady && !storageBlocked &&
+            !pendingBackup && state === base && localRevision === revision && JSON.stringify(state) === baseline) {
+          recovered = saveState(next);
+        }
+      } catch (error) { /* Preserve the original data and surface failure below. */ }
+      finally { movingRecoveryCopies = false; }
+    }
+    if (!recovered) {
+      if (activeOwner === owner && accountEpoch === epoch) {
+        alert('請求書はまだ保存されていません。既存のデータは削除していません。同期・連携で復旧用データを書き出し、再度「請求書を確定・保存」を押してください。');
+        renderSaveStatus();
+      }
+      return;
+    }
+  }
   state = next; invoiceRevisionDraft = null; selectedInvoiceId = invoice.id;
   renderAll(); scheduleFirebaseAutoSync({reason:'save'});
   } catch (error) { alert(`控えを保存できませんでした。\n${error.message}`); renderSaveStatus(); }
