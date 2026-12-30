@@ -6,8 +6,8 @@ const LEGACY_STORE_KEYS = [['s', 'hokunin3'].join(''), ['g', 'enba-box-v2'].join
 const DRIVE_SYNC_FILE = 'ninq-sync.json';
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const APP_VERSION = 'v2026.12.30-2';
-const APP_RELEASE_DATE = '2026/12/29';
+const APP_VERSION = 'v2026.12.30-3';
+const APP_RELEASE_DATE = '2026/12/30';
 const FIREBASE_POLL_INTERVAL_MS = 45000;
 const RECEIPT_REMOVAL_AT = '2026-07-18T00:00:00.000Z';
 const DEFAULT_EXPENSE_ITEMS = ['交通費', '駐車場代', '宿泊費', 'ガソリン代', '資材代', 'その他'];
@@ -1737,7 +1737,7 @@ function renderInvoiceScreen() {
   const entries = entriesForInvoiceCompany();
   const totals = invoiceTotals(entries);
   const invoiceFontSize = fontSizeLevel(state.settings.invoiceFontSize);
-  body.innerHTML = `<div class="invoice-tool-row"><strong>現在の予定から作成</strong>${invoiceDateControl()}<button class="btn-primary" data-finalize-invoice>請求書の控えを保存</button><span class="billing-period-label">${escapeHtml(companyBillingPeriodLabel(selectedCompany))}</span><label>請求書フォント<select id="invoice-font-size-select">${fontSizeOptions(invoiceFontSize)}</select></label></div><div class="invoice-actions doc-out-wrap" style="padding:0 16px 10px"><div class="doc-out-row"><span class="doc-out-label">請求書</span><button class="btn-primary" data-save-invoice>PDF保存</button><button class="btn-secondary" data-print-invoice>印刷</button><button class="btn-secondary" data-export-invoice>CSV</button></div><div class="doc-out-row"><span class="doc-out-label">出面表</span><button class="btn-gold" data-save-demen>PDF保存</button><button class="btn-secondary" data-print-demen>印刷</button><button class="btn-secondary" data-export-demen>CSV</button></div></div>${buildInvoiceSheet(entries, totals, hidden)}${buildDemenSheet(entries, totals, hidden)}`;
+  body.innerHTML = `<div class="invoice-tool-row"><strong>新規作成</strong>${invoiceDateControl()}<button class="btn-primary" data-finalize-invoice>請求書の控えを保存</button><span class="billing-period-label">${escapeHtml(companyBillingPeriodLabel(selectedCompany))}</span><label>請求書フォント<select id="invoice-font-size-select">${fontSizeOptions(invoiceFontSize)}</select></label></div><div class="invoice-actions doc-out-wrap" style="padding:0 16px 10px"><div class="doc-out-row"><span class="doc-out-label">請求書</span><button class="btn-primary" data-save-invoice>PDF保存</button><button class="btn-secondary" data-print-invoice>印刷</button><button class="btn-secondary" data-export-invoice>CSV</button></div><div class="doc-out-row"><span class="doc-out-label">出面表</span><button class="btn-gold" data-save-demen>PDF保存</button><button class="btn-secondary" data-print-demen>印刷</button><button class="btn-secondary" data-export-demen>CSV</button></div></div>${buildInvoiceSheet(entries, totals, hidden)}${buildDemenSheet(entries, totals, hidden)}`;
 }
 function syncStatusText() {
   const pending = loadSyncPending();
