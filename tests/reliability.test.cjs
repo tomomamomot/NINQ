@@ -558,3 +558,38 @@ test('invoice confirmation button clearly describes saving and retains its origi
  const markup=run("document.getElementById('inv-body').innerHTML");
  assert.match(markup,/data-finalize-invoice>請求書を確定・保存<\/button>/);
 });
+
+
+test('invoice quota failure retries the same invoice after verified recovery archival',async()=>{
+ const {run,memory}=app();
+ run(`window.key=saveRecovery('before');window.originalSet=localStorage.setItem;window.archived=new Map();globalThis.NinqRecoveryStore={archive:async(k,raw,owner)=>window.archived.set(k,{raw,owner})};localStorage.setItem=(k,v)=>{if(k.startsWith('ninq-v2')&&localStorage.getItem(window.key))throw Error('quota');window.originalSet(k,v)};`);
+ const raw=memory.get(run('window.key'));
+ await run('finalizeInvoice()');
+ assert.equal(run('state.invoices.length'),1);
+ assert.equal(run('state.invoices[0].totals.total'),22000);
+ assert.equal(run('window.archived.get(window.key).raw'),raw);
+ assert.equal(memory.has(run('window.key')),false);
+ assert.equal(run('storageFailure'),'');
+ assert.equal(JSON.parse(memory.get(run('scopedKey(STORE_KEY)'))).invoices.length,1);
+ await run('finalizeInvoice()');assert.equal(run('state.invoices.length'),1);
+});
+test('invoice archival failure preserves original records and clearly reports unsaved invoice',async()=>{
+ const {run,memory}=app();
+ run(`window.key=saveRecovery('before');globalThis.NinqRecoveryStore={archive:async()=>{throw Error('archive verification failed')}};localStorage.setItem=()=>{throw Error('quota')};window.messages=[];alert=m=>window.messages.push(m);`);
+ const raw=memory.get(run('window.key'));
+ await run('finalizeInvoice()');assert.equal(run('state.invoices.length'),0);assert.equal(run('state.entries.length'),1);assert.equal(memory.get(run('window.key')),raw);assert.match(run('window.messages[0]'),/まだ保存されていません/);
+});
+test('invoice storage retry aborts safely when account or current entries change while archiving',async()=>{
+ for(const change of ["activeOwner='other';accountEpoch++;","state.entries[0].qty=2;","localRevision++;","pendingBackup=normalizeState({entries:[],settings:{}});"]){
+ const {run}=app();run(`window.key=saveRecovery('before');window.originalSet=localStorage.setItem;globalThis.NinqRecoveryStore={archive:()=>new Promise(r=>window.done=r)};localStorage.setItem=(k,v)=>{if(k.startsWith('ninq-v2')&&localStorage.getItem(window.key))throw Error('quota');window.originalSet(k,v)};window.work=finalizeInvoice();`);
+ run(change);run('window.done()');await run('window.work');assert.equal(run('state.invoices.length'),0);
+ }
+});
+test('invoice retry still reports failure if no storage can be freed',async()=>{
+ const {run}=app();run(`globalThis.NinqRecoveryStore={archive:async()=>{}};localStorage.setItem=()=>{throw Error('quota')};window.messages=[];alert=m=>window.messages.push(m);`);
+ await run('finalizeInvoice()');assert.equal(run('state.invoices.length'),0);assert.equal(run('state.entries.length'),1);assert.match(run('window.messages[0]'),/まだ保存されていません/);
+});
+test('duplicate clicks during asynchronous invoice retry cannot issue two copies',async()=>{
+ const {run}=app();run(`window.key=saveRecovery('before');window.originalSet=localStorage.setItem;window.calls=0;globalThis.NinqRecoveryStore={archive:()=>{window.calls++;return new Promise(r=>window.done=r)}};localStorage.setItem=(k,v)=>{if(k.startsWith('ninq-v2')&&localStorage.getItem(window.key))throw Error('quota');window.originalSet(k,v)};window.work=finalizeInvoice();`);
+ await run('finalizeInvoice()');assert.equal(run('window.calls'),1);run('window.done()');await run('window.work');assert.equal(run('state.invoices.length'),1);
+});
