@@ -443,16 +443,91 @@ function withInvoice(invoice, callback) {
     return callback();
   } finally { state = previous.state; selectedCompany = previous.selectedCompany; cursor = previous.cursor; invoiceRenderContext = previous.invoiceRenderContext; }
 }
+// Group by the billing period's end (the selected closing month), not the save date.
+function invoiceArchiveMonth(invoice) {
+  for (const value of [invoice.period?.end, invoice.cursor, invoice.period?.start, invoice.issuedAt]) {
+    const match = /^(\d{4})-(0[1-9]|1[0-2])/.exec(String(value || ''));
+    if (match) return { year: match[1], month: match[2] };
+  }
+  return {year:'',month:''};
+}
+function invoiceArchiveMonthLabel(invoice) {
+  const {year,month} = invoiceArchiveMonth(invoice);
+  return year ? `${year}年${Number(month)}月締め` : '対象月不明';
+}
+function buildInvoiceArchiveTree(invoices, {openGroups = null, selectedId = '', revealSelection = false, hidden = false} = {}) {
+  const byYear = new Map();
+  const sorted = [...invoices].sort((a,b) => String(b.issuedAt || '').localeCompare(String(a.issuedAt || '')));
+  for (const invoice of sorted) {
+    const {year,month} = invoiceArchiveMonth(invoice);
+    const company = String(invoice.company || '会社名未設定');
+    if (!byYear.has(year)) byYear.set(year,new Map());
+    const months = byYear.get(year);
+    if (!months.has(month)) months.set(month,new Map());
+    const companies = months.get(month);
+    if (!companies.has(company)) companies.set(company,[]);
+    companies.get(company).push(invoice);
+  }
+  const years = [...byYear.keys()].sort((a,b) => b.localeCompare(a));
+  const keys = (...parts) => JSON.stringify(parts);
+  const count = groups => [...groups.values()].reduce((n,items) => n + items.length,0);
+  const open = (key,defaults,containsSelection) => ((openGroups === null ? defaults : openGroups.has(key)) || (revealSelection && containsSelection)) ? ' open' : '';
+  const group = (key,level,label,number,body,defaults,containsSelection) => `<details class="archive-group archive-${level}" data-archive-group="${escapeHtml(key)}"${open(key,defaults,containsSelection)}><summary><span>${escapeHtml(label)}</span><span class="archive-count">${number}件</span></summary><div class="archive-children">${body}</div></details>`;
+  const leaf = (invoice,company,showCompany) => {
+    const selected = invoice.id === selectedId;
+    const title = showCompany ? company + (invoice.revises ? '（訂正版）' : '') : invoice.revises ? '訂正版' : '保存済みの控え';
+    return `<button type="button" class="archive-doc${selected ? ' archive-doc-selected' : ''}" data-invoice-open="${escapeHtml(invoice.id)}"${selected ? ' aria-current="true"' : ''}><span class="archive-doc-main"><strong>${escapeHtml(title)}</strong><span class="archive-amount">${escapeHtml(yen(invoice.totals.total,hidden))}</span></span><small>${escapeHtml(invoice.period?.start)}〜${escapeHtml(invoice.period?.end)}<span class="archive-saved">保存 ${escapeHtml(new Date(invoice.issuedAt).toLocaleString('ja-JP'))}</span></small></button>`;
+  };
+  if (!years.length) return '<p class="archive-empty">保存済みの書類はありません。</p>';
+  return years.map((year,yi) => {
+    const months = byYear.get(year);
+    let yearCount = 0, yearSelected = false;
+    const monthHtml = [...months.keys()].sort((a,b) => b.localeCompare(a)).map((month,mi) => {
+      const companies = months.get(month), monthCount = count(companies);
+      yearCount += monthCount;
+      const monthSelected = [...companies.values()].some(items => items.some(invoice => invoice.id === selectedId));
+      yearSelected ||= monthSelected;
+      const companyHtml = [...companies.keys()].sort((a,b) => a.localeCompare(b,'ja')).map(company => {
+        const items = companies.get(company);
+        const containsSelection = items.some(invoice => invoice.id === selectedId);
+        return items.length === 1 ? leaf(items[0],company,true) : group(keys(year,month,company),'company',company,items.length,items.map(invoice => leaf(invoice,company,false)).join(''),false,containsSelection);
+      }).join('');
+      return group(keys(year,month),'month',month ? `${Number(month)}月` : '月不明',monthCount,companyHtml,yi === 0 && mi === 0,monthSelected);
+    }).join('');
+    return group(keys(year),'year',year ? `${year}年` : '年不明',yearCount,monthHtml,yi === 0,yearSelected);
+  }).join('');
+}
+function invoiceArchiveCard(invoice, isSaved) {
+  const title = `${invoiceArchiveMonthLabel(invoice)} ／ ${invoice.company || '会社名未設定'}`;
+  const dateLabel = isSaved ? `<span>請求日：${escapeHtml(invoiceDateValue(invoice))}</span>` : invoiceDateControl(invoice,false);
+  const saved = isSaved ? `<span>保存日時：${escapeHtml(new Date(invoice.issuedAt).toLocaleString('ja-JP'))}</span>` : '';
+  const description = isSaved ? 'この書類は保存時の内容で固定されています。変更する場合は訂正版を作成してください。' : '訂正版は元の書類とは別に保存されます。最新の予定を使う場合は「最新の予定・設定を反映」を押してください。';
+  const actions = isSaved
+    ? '<button class="btn-primary" data-invoice-revise>訂正版を作成</button><button class="archive-danger" data-invoice-delete>控えを削除</button>'
+    : '<button class="btn-primary" data-finalize-invoice>訂正版を保存</button><button data-revision-refresh>最新の予定・設定を反映</button>';
+  return `<section class="invoice-actions safety-panel archive-card"><div class="archive-card-head"><div><span class="archive-status${isSaved ? '' : ' archive-status-draft'}">${isSaved ? '保存済み' : '訂正版・未保存'}</span><h3>${escapeHtml(title)}</h3></div><button class="archive-return" data-invoice-current>新規作成に戻る</button></div><div class="archive-card-meta"><span>対象期間：${escapeHtml(invoice.period?.start)}〜${escapeHtml(invoice.period?.end)}</span>${dateLabel}${saved}</div><p class="fixed-note">${description}</p><div class="archive-card-actions">${actions}</div><div class="archive-output"><div class="doc-out-row"><span class="doc-out-label">請求書</span><button class="btn-primary" data-save-invoice>PDF保存</button><button data-print-invoice>印刷</button><button data-export-invoice>CSV</button></div><div class="doc-out-row"><span class="doc-out-label">出面表</span><button class="btn-gold" data-save-demen>PDF保存</button><button data-print-demen>印刷</button><button data-export-demen>CSV</button></div></div></section>`;
+}
 function renderInvoiceArchive() {
   const host = document.getElementById('invoice-history');
-  if (host) host.innerHTML = `<summary>発行済みの請求書・出面表（${(state.invoices || []).length}件）</summary><button data-invoice-current>現在の予定から作成</button>` + [...(state.invoices || [])].sort((a,b) => b.issuedAt.localeCompare(a.issuedAt)).map(invoice => `<button data-invoice-open="${escapeHtml(invoice.id)}">${escapeHtml(invoice.period.start)}〜${escapeHtml(invoice.period.end)} ${escapeHtml(invoice.company)}${invoice.revises ? '（訂正版）' : ''}<small>保存 ${escapeHtml(new Date(invoice.issuedAt).toLocaleString('ja-JP'))} ／ 合計 ${escapeHtml(yen(invoice.totals.total))}</small></button>`).join('');
-  const invoice = selectedInvoiceId ? (state.invoices || []).find(item => item.id === selectedInvoiceId) : invoiceRevisionDraft;
+  const invoices = state.invoices || [];
+  const hidden = !state.settings.showSales;
+  if (host) {
+    const previousGroups = [...host.querySelectorAll('details[data-archive-group]')];
+    const openGroups = previousGroups.length ? new Set(previousGroups.filter(node => node.open).map(node => node.dataset.archiveGroup)) : null;
+    const revealSelection = !!selectedInvoiceId && (openGroups === null || host.dataset.archiveSelected !== selectedInvoiceId);
+    host.dataset.archiveSelected = selectedInvoiceId || '';
+    host.innerHTML = `<summary>発行済みの請求書・出面表（${invoices.length}件）</summary><div class="archive-tree">${buildInvoiceArchiveTree(invoices,{openGroups,selectedId:selectedInvoiceId,revealSelection,hidden})}</div>`;
+  }
+  const invoice = selectedInvoiceId ? invoices.find(item => item.id === selectedInvoiceId) : invoiceRevisionDraft;
+  const screen = document.getElementById('sc-inv');
+  screen?.classList.toggle('invoice-archive-active',!!invoice);
+  const subtitle = document.getElementById('inv-sub');
+  if (subtitle) subtitle.textContent = invoice ? (selectedInvoiceId ? '保存済みの書類を表示中' : '訂正版を作成中') : invoiceViewMode === 'annual' ? `${cursor.getFullYear()}年の年次集計` : `${fmtMonth(cursor)}の会社別帳票`;
   if (!invoice) return false;
   const body = document.getElementById('inv-body');
-  const hidden = !state.settings.showSales;
   document.getElementById('co-tabs').innerHTML = '';
   const sheets = withInvoice(invoice, () => buildInvoiceSheet(state.entries, invoice.totals, hidden) + buildDemenSheet(state.entries, invoice.totals, hidden));
-  body.innerHTML = `<div class="invoice-actions safety-panel">${selectedInvoiceId ? '<strong>発行済みの控え</strong><span class="pill fixed-badge">内容は固定済み</span>' : '<strong>訂正版を作成中</strong>'}${invoiceDateControl(invoice,!!selectedInvoiceId)}<p>${invoice.issuedAt ? `保存日時：${escapeHtml(new Date(invoice.issuedAt).toLocaleString('ja-JP'))}` : '現在の予定や設定を変更後、「現在の予定・設定で訂正」を押してください。'}</p>${selectedInvoiceId ? '<p class="fixed-note">発行した時点の内容で固定されています。カレンダーの予定を直しても、この控えは変わりません。直すときは「訂正版を作成」から作り直します。</p><button data-invoice-revise>訂正版を作成</button><button data-invoice-delete>この控えを削除</button>' : '<button data-finalize-invoice>請求書の控えを保存</button><button data-revision-refresh>現在の予定・設定で訂正</button>'}<button data-invoice-current>現在の予定から作成へ</button><div class="doc-out-row"><span class="doc-out-label">請求書</span><button class="btn-primary" data-save-invoice>PDF保存</button><button data-print-invoice>印刷</button><button data-export-invoice>CSV</button></div><div class="doc-out-row"><span class="doc-out-label">出面表</span><button class="btn-gold" data-save-demen>PDF保存</button><button data-print-demen>印刷</button><button data-export-demen>CSV</button></div></div>${invoice.revises && state.deletedInvoiceIds?.[invoice.revises] ? '<p class="safety-panel">元の控えは削除されています。この訂正版は残っています。</p>' : ''}${diagnosticHtml(NinqData.diagnostics({entries:[],invoices:[invoice]}))}${sheets}`;
+  body.innerHTML = invoiceArchiveCard(invoice,!!selectedInvoiceId) + (invoice.revises && state.deletedInvoiceIds?.[invoice.revises] ? '<p class="safety-panel">元の控えは削除されています。この訂正版は残っています。</p>' : '') + diagnosticHtml(NinqData.diagnostics({entries:[],invoices:[invoice]})) + sheets;
   return true;
 }
 function renderOnboarding() {
@@ -519,8 +594,8 @@ function initSafetyUi() {
     }
     if (data.nameExpense) { const input = [...document.querySelectorAll('[data-unknown-expense]')].find(item => item.dataset.unknownExpense === data.nameExpense); return nameUnknownExpense(data.nameExpense,input?.value); }
     if ('finalizeInvoice' in data) return finalizeInvoice();
-    if (data.invoiceOpen) { selectedInvoiceId = data.invoiceOpen; invoiceRevisionDraft = null; renderInvoiceScreen(); return; }
-    if ('invoiceCurrent' in data) { selectedInvoiceId = ''; invoiceRevisionDraft = null; renderInvoiceScreen(); return; }
+    if (data.invoiceOpen) { selectedInvoiceId = data.invoiceOpen; invoiceRevisionDraft = null; renderInvoiceScreen(); const history = document.getElementById('invoice-history'); if (history) history.open = false; return; }
+    if ('invoiceCurrent' in data) { selectedInvoiceId = ''; invoiceRevisionDraft = null; invoiceViewMode = 'monthly'; expandedAnnualMonth = ''; renderHeaders(); renderInvoiceScreen(); return; }
     if ('invoiceRevise' in data) {
       const invoice = state.invoices.find(item => item.id === selectedInvoiceId);
       invoiceRevisionDraft = {...clone(invoice),invoiceDate:invoiceDateValue(invoice),id:'',issuedAt:'',revises:invoice.id}; selectedInvoiceId = ''; renderInvoiceScreen(); return;
