@@ -340,3 +340,46 @@ button { touch-action:manipulation }
   #sc-cal .month-nav:has(#cal-quick:not([hidden])) #today-btn{width:44px;margin:0}
   #sc-cal .month-nav #cal-quick{min-width:41px;padding-inline:5px}
 }
+
+/* Saved invoices: closing month tree and compact, explicit document state. */
+#invoice-history .archive-tree {margin:6px 4px 2px;min-width:0}
+#invoice-history .archive-group {min-width:0;margin:4px 0}
+#invoice-history .archive-group>summary {list-style:none;display:flex;align-items:center;gap:8px;min-height:38px;padding:7px 10px;border-radius:8px;color:var(--ink);font-weight:700;cursor:pointer;overflow-wrap:anywhere}
+#invoice-history .archive-group>summary::-webkit-details-marker {display:none}
+#invoice-history .archive-group>summary::before {content:"";width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(-45deg);flex:none;margin:0 5px 0 1px}
+#invoice-history .archive-group[open]>summary::before {transform:rotate(45deg);margin-top:-4px}
+#invoice-history .archive-year>summary {background:#e6edf4}
+#invoice-history .archive-month>summary {background:#f3f6fa}
+#invoice-history .archive-company>summary {background:#f8fafc;border:1px solid var(--line)}
+#invoice-history .archive-count {margin-left:auto;white-space:nowrap;font-weight:500;font-size:12px;color:var(--sub)}
+#invoice-history .archive-children {margin-left:11px;padding-left:10px;border-left:1px solid #d6e0eb}
+#invoice-history .archive-doc {width:100%;margin:4px 0;min-height:44px;padding:7px 10px;text-align:left;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px}
+#invoice-history .archive-doc-selected {background:var(--accent-soft);border-color:#85bddc;box-shadow:inset 3px 0 0 var(--accent)}
+#invoice-history .archive-doc-main {display:flex;flex-wrap:wrap;gap:3px 10px;align-items:baseline;justify-content:space-between}
+#invoice-history .archive-doc-main strong {font-weight:700;overflow-wrap:anywhere;min-width:0}
+#invoice-history .archive-amount {font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+#invoice-history .archive-doc small {display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--sub);font-size:11px;line-height:1.45;margin-top:3px}
+#invoice-history .archive-empty {color:var(--sub);padding:8px 10px;font-size:13px}
+#sc-inv.invoice-archive-active>.month-nav,#sc-inv.invoice-archive-active>.invoice-view-switch {display:none}
+#sc-inv .archive-card {display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:14px;min-width:0}
+#sc-inv .archive-card-head {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px}
+#sc-inv .archive-card-head>div {min-width:0}
+#sc-inv .archive-card h3 {margin:4px 0 0;font-size:19px;line-height:1.4;overflow-wrap:anywhere}
+#sc-inv .archive-status {display:inline-flex;padding:3px 9px;border-radius:6px;background:#e4f3e9;color:#27674c;font-size:12px;font-weight:750}
+#sc-inv .archive-status-draft {background:#fff0cd;color:#855c19}
+#sc-inv .archive-card-meta {display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
+#sc-inv .archive-card .fixed-note {margin:0;font-size:12px}
+#sc-inv .archive-card-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#sc-inv .archive-card button {margin:0}
+#sc-inv .archive-card .archive-return {background:#fff;color:var(--sub);border:1px solid var(--line);font-size:13px}
+#sc-inv .archive-card .archive-danger {color:#a32936;background:#fff;border-color:#e6c9cf;margin-left:auto;font-size:13px}
+#sc-inv .archive-output {display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:600px) {
+  #invoice-history .archive-children {margin-left:7px;padding-left:6px}
+  #invoice-history .archive-group>summary {padding-left:7px}
+  #invoice-history .archive-doc {padding:7px 8px}
+  #sc-inv .archive-card h3 {font-size:16px}
+  #sc-inv .archive-card-meta {flex-direction:column;gap:3px}
+  #sc-inv .archive-card .doc-out-row {gap:4px}
+  #sc-inv .archive-card .doc-out-row button {min-width:0;padding:7px 5px;font-size:12px}
+}
