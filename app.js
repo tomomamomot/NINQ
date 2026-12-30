@@ -6,7 +6,7 @@ const LEGACY_STORE_KEYS = [['s', 'hokunin3'].join(''), ['g', 'enba-box-v2'].join
 const DRIVE_SYNC_FILE = 'ninq-sync.json';
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const APP_VERSION = 'v2026.12.29-2';
+const APP_VERSION = 'v2026.12.30-1';
 const APP_RELEASE_DATE = '2026/12/29';
 const FIREBASE_POLL_INTERVAL_MS = 45000;
 const RECEIPT_REMOVAL_AT = '2026-07-18T00:00:00.000Z';
@@ -1032,7 +1032,7 @@ function desktopSheetRow(entry, date, dayLabel, expenseColumns, rowIndex, dayRow
     ${cell(desktopSheetInput({ field: 'unitRate', value: entry && calc.unitRate ? calc.unitRate : '', extra: 'num', type: 'number' }))}
     ${cell(entry && calc.labor ? yenPlain(calc.labor) : '', 'desktop-sheet-total" data-sheet-total="labor')}
     ${cell(desktopSheetInput({ field: 'otHours', value: entry && calc.otHours ? calc.otHours : '', extra: 'num', type: 'number' }))}
-    ${cell(desktopSheetInput({ field: 'otRate', value: entry ? rateFieldValue(num(entry.otRate) || (calc.otHours ? calc.otRate : 0)) : '', extra: 'num', type: 'number' }))}
+    ${cell(desktopSheetInput({ field: 'otRate', value: entry && calc.otHours > 0 ? rateFieldValue(calc.otRate) : '', extra: 'num', type: 'number' }))}
     ${cell(entry && calc.overtime ? yenPlain(calc.overtime) : '', 'desktop-sheet-total" data-sheet-total="overtime')}
     ${expenseColumns.map((item) => cell(desktopSheetInput({ field: 'expense', id: item.id, value: num(expenses[item.id]) || '', extra: 'num', type: 'number' }))).join('')}
     ${cell(entry && calc.subtotal ? yenPlain(calc.subtotal) : '', 'desktop-sheet-total" data-sheet-total="subtotal')}
@@ -2987,6 +2987,9 @@ function desktopSheetEntryFromRow(row, existing = null) {
   const hasNumbers = ['qty', 'unitRate', 'otHours', 'otRate'].some((field) => num(value(field))) || Object.values(expenses).some((amount) => num(amount));
   if (!existing && !hasText && !hasNumbers) return null;
   const now = new Date().toISOString();
+  const overtimeHours = num(value('otHours'));
+  // Hidden zero-hour rates are retained when editing other fields or re-entering overtime.
+  const retainedOvertimeRate = overtimeHours <= 0 || num(existing?.otHours) <= 0 ? num(existing?.otRate) : 0;
   return normalizeEntry({
     ...(existing || {}),
     id: existing?.id || crypto.randomUUID(),
@@ -2997,8 +3000,8 @@ function desktopSheetEntryFromRow(row, existing = null) {
     site: value('site'),
     qty: value('qty') === '' && !existing ? 1 : qtyValue(value('qty')),
     unitRate: num(value('unitRate')),
-    otHours: num(value('otHours')),
-    otRate: num(value('otRate')) || (num(value('otHours')) > 0 ? resolvedOvertimeRate({company: normalizeCompanyInputName(value('company'))}) : 0),
+    otHours: overtimeHours,
+    otRate: num(value('otRate')) || retainedOvertimeRate || (overtimeHours > 0 ? resolvedOvertimeRate({company: normalizeCompanyInputName(value('company'))}) : 0),
     expenses,
     invoiceMode: existing?.invoiceMode || 'with',
     createdAt: existing?.createdAt || now,
@@ -3006,7 +3009,8 @@ function desktopSheetEntryFromRow(row, existing = null) {
   });
 }
 function calcDesktopSheetRow(row) {
-  const entry = desktopSheetEntryFromRow(row, { id: 'preview', date: row.dataset.date, createdAt: new Date().toISOString() });
+  const existing = row.dataset.entryId ? state.entries.find((item) => item.id === row.dataset.entryId) : null;
+  const entry = desktopSheetEntryFromRow(row, existing || { id: 'preview', date: row.dataset.date, createdAt: new Date().toISOString() });
   if (!entry) return { labor: 0, overtime: 0, subtotal: 0 };
   return calcEntry(entry);
 }
@@ -3029,7 +3033,7 @@ function saveDesktopSheetRow(row) {
   saveState();
   row.dataset.entryId = entry.id;
   const rateInput = row.querySelector('[data-sheet-field="otRate"]');
-  if (rateInput && !num(rateInput.value) && num(entry.otRate)) rateInput.value = String(entry.otRate);
+  if (rateInput) rateInput.value = num(entry.otHours) > 0 ? rateFieldValue(entry.otRate) : '';
   updateDesktopSheetRowTotals(row);
   renderCalendar();
   renderDayEntries();
