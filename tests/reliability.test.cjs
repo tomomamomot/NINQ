@@ -60,7 +60,7 @@ test('pending restore conflict retains restored data and does not claim sync suc
 });
 function app(initial=[]){
   const memory=new Map(initial),nodes=new Map();
-  const el=()=>({value:'',textContent:'',innerHTML:'',dataset:{},style:{removeProperty(){}},classList:{contains:()=>false,add(){},remove(){},toggle(){}},remove(){},appendChild(){}});
+  const el=()=>({value:'',textContent:'',innerHTML:'',dataset:{},style:{removeProperty(){}},classList:{contains:()=>false,add(){},remove(){},toggle(){}},remove(){},appendChild(){},querySelectorAll:()=>[]});
   const localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k),key:i=>[...memory.keys()][i],get length(){return memory.size;}};
   const context=vm.createContext({console,crypto:{randomUUID},TextEncoder,localStorage,navigator:{onLine:true},
     document:{body:el(),getElementById(id){if(!nodes.has(id))nodes.set(id,el());return nodes.get(id);},querySelector:()=>null,querySelectorAll:()=>[],createElement:el,addEventListener(){}},
@@ -550,4 +550,11 @@ test('overlay backgrounds keep dialogs open and explicit controls still dismiss 
     click('',button);
     assert.equal(open,false,button);
   }
+});
+
+
+test('invoice confirmation button clearly describes saving and retains its original action',()=>{
+ const {run}=app();run('renderInvoiceScreen()');
+ const markup=run("document.getElementById('inv-body').innerHTML");
+ assert.match(markup,/data-finalize-invoice>請求書を確定・保存<\/button>/);
 });
